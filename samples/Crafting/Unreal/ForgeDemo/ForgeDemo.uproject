@@ -1,0 +1,15 @@
+{
+    "FileVersion": 3,
+    "EngineAssociation": "5.9",
+    "Category": "Games",
+    "Description": "A timing game that crafts ingots through the WildCat server.",
+    "DisableEnginePluginsByDefault": true,
+    "Modules": [
+        { "Name": "ForgeDemo", "Type": "Runtime", "LoadingPhase": "Default" }
+    ],
+    "Plugins": [
+        { "Name": "WildCat", "Enabled": true },
+        { "Name": "ACLPlugin", "Enabled": true },
+        { "Name": "Cascade", "Enabled": true }
+    ]
+}

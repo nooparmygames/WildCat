@@ -73,6 +73,11 @@ and logs the next revision as the subscription observes it.
 
 ## Unreal Engine
 
+To play a round with the sample host, open the [Forge demo](Unreal/ForgeDemo/README.md).
+It includes a C++ Unreal project and a player-controlled crafting screen.
+
+### Use the bindings in your own project
+
 Install the [WildCat Unreal plugin](../../unreal-sdk) and add `WildCat` as a dependency of your game
 module. Copy the headers from [Generated/Unreal](Generated/Unreal) and
 [CraftingExample.h](Unreal/CraftingExample.h) to your game module. Use the

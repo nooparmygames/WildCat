@@ -9,6 +9,15 @@ These files preserve project context for agents that can read this checkout. The
 import into account-wide ChatGPT saved memory. Keep durable project facts here, with dates and
 supporting files, and keep temporary command output in the conversation.
 
+## Playable Unreal sample on 2026-12-02
+
+The [Forge demo](../../samples/Crafting/Unreal/ForgeDemo/README.md) adds a playable UE 5.9
+project to the Crafting example. A Win64 Development player connected to the real sample
+host, missed a strike without spending ore, completed five crafts and started a fresh order.
+The Crafting host and console client also passed their duplicate-command and game isolation
+checks. Astra reviewed the game code against the generated calls and the server's inventory
+rules. The demo guide explains the client-side timing and the fresh account used for each round.
+
 ## Schema protocol, engine clients and game modules on 2026-12-02
 
 Milestones 10 through 15 now have implementations. The canonical v2 schema generates

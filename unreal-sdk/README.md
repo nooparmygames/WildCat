@@ -2,6 +2,9 @@
 
 Copy this directory into your project's `Plugins` directory and enable the WildCat plugin. For a C++ project, add `WildCat` to the dependencies of any module that includes `WildCatClientSubsystem.h`. The plugin uses Unreal's WebSockets module and ships its generated C++ wire bindings under `Source/WildCat/Public/Generated`.
 
+To try the plugin in a game, run the [Forge demo](../samples/Crafting/Unreal/ForgeDemo/README.md).
+It connects to the local Crafting host and shows your inventory as you make ingots.
+
 ## Connect and log in
 
 Start a WildCat host and get the `WildCat Client Subsystem` from your game instance. Call `Connect` with the developer key, game key, and the host's `/ws/v2` WebSocket URL. The local development URL is `ws://127.0.0.1:5000/ws/v2`. Use `wss://` for remote hosts.

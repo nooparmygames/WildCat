@@ -14,11 +14,19 @@ compact binary protocol. It covers:
 - server script events: C# snippets a developer attaches to named events, compiled with Roslyn
   and run on the server
 
-Unity and Unreal clients can connect to the same match. The gateway chooses the wire format
-for each connection, so a game can roll out an SDK update while older clients still use the
-legacy endpoint. Game developers can add authenticated operations and subscribe to selected
-server state from either engine. The [Crafting sample](samples/Crafting/README.md) includes a
-game-owned host, an inventory grain and bindings generated from its contract.
+Unity and Unreal clients can play in the same match. Both connect to `/ws/v2`. Unity uses C#
+bindings and Unreal uses C++ bindings generated from the same contract. Older clients can
+still join through `/ws`. [Schema protocol](docs/schema-protocol.md).
+
+To add game rules, register a compiled C# module in your own host. In the Crafting sample,
+both engines can send a craft command and read the player's inventory view. The server saves
+the inventory and command receipt together, so retrying the same command after a lost reply
+costs ore only once. During local development you can inspect the inventory, trace the call
+and replay it against its recorded starting state. [Walk through Crafting](samples/Crafting/README.md).
+
+Games that run their own simulation can use WildCat to admit matched players and record the
+result. The [local dedicated server example](samples/LocalDedicated/README.md) starts a worker
+process for a match and releases it once it has delivered the result.
 
 ## Why we are open sourcing WildCat
 
@@ -36,8 +44,9 @@ continue using it as we develop WildCat.
 ## Status
 
 Pre-release. The backend builds and runs, but the configuration, the wire protocol and the SDK
-may change in breaking ways. The [roadmap](docs/developer-experience-roadmap.md) describes the
-customization milestones. The [backend notes](docs/legacy-backend-notes.md) track known
+may change in breaking ways. Milestones 10 through 15 are implemented. See the
+[development roadmap](docs/developer-experience-roadmap.md) for the implementation guides.
+The [backend notes](docs/legacy-backend-notes.md) track known
 issues; review the open issues before deploying a public server.
 
 The [admin API](docs/admin-api.md) runs under `/api/v1`, with OpenAPI at `/openapi/v1.json`.
@@ -52,6 +61,7 @@ The [developer panel](panel/README.md) provides a React interface for managing g
 | Deploy on a Linux server with HTTPS | [Server deployment guide](docs/server-deployment.md) |
 | Connect a Unity game | [SDK installation and quick start](unity-sdk/Packages/com.noopsoftworks.wildcat/README.md) |
 | Connect an Unreal game | [Install the Unreal runtime plugin](unreal-sdk/README.md) |
+| Play the Unreal Crafting demo | [Run Forge against the sample host](samples/Crafting/Unreal/ForgeDemo/README.md) |
 | Add a typed game operation | [Compiled modules](docs/compiled-modules.md) and [command recovery](docs/command-recovery.md) |
 | Observe game state | [Replicated views](docs/replicated-views.md) |
 | Debug a local game module | [Local development](docs/local-development.md) |
@@ -196,6 +206,7 @@ unity-sdk/                Unity 6 project around the SDK
 unreal-sdk/               Unreal Engine runtime plugin
 contracts/                schema sources for gateway messages and sample game contracts
 samples/Crafting/         compiled game module, host and clients
+samples/LocalDedicated/   match coordinator and dedicated worker example
 tools/                    sync-protocol.sh (.ps1): copies the protocol into the SDK;
                           unity-package-meta.sh: writes missing Unity .meta files
 deploy/postgres/          Orleans PostgreSQL scripts, run when the database is created
@@ -248,6 +259,8 @@ GitHub Actions runs [.github/workflows/ci.yml](.github/workflows/ci.yml) on ever
 request. A newer push to the same branch or pull request cancels the run still going for the
 older one. The jobs:
 
+- `interop` checks the generated wire and Crafting bindings, compares C# and C++ wire
+  vectors, and runs the Crafting and local dedicated server samples.
 - `backend`: builds `backend/WildCat.sln` in Release (which includes the Unity SDK test and
   CoreCheck projects) and runs the whole backend test suite and then the Unity SDK tests with
   `--blame-hang-timeout 4m`. A PostgreSQL 17 service container gets the scripts from
@@ -270,9 +283,13 @@ go install github.com/rhysd/actionlint/cmd/actionlint@latest
 "$(go env GOPATH)/bin/actionlint"
 ```
 
-## Unity sample
+## Engine samples
 
-The package includes a Basic sample with login, matchmaking, relayed cube positions,
+In Unreal, open the Forge demo to play a round against the Crafting host. The host owns the
+ore and ingot counts. Follow the [Forge setup](samples/Crafting/Unreal/ForgeDemo/README.md)
+to prepare the project and start the game.
+
+The Unity package includes a Basic sample with login, matchmaking, relayed cube positions,
 leaderboard submission through a server script, and friend invitations. Import it through
 Window > Package Manager > WildCat > Samples > Basic, then follow the
 [sample setup guide](unity-sdk/Packages/com.noopsoftworks.wildcat/Samples~/Basic/README.md).
@@ -294,10 +311,12 @@ command yet. The running host generates the admin API reference at `/openapi/v1.
 | [Basic sample](unity-sdk/Packages/com.noopsoftworks.wildcat/Samples~/Basic/README.md) | Running two clients and using the sample features |
 | [Admin API](docs/admin-api.md) | Authentication, configuration and endpoints |
 | [Developer panel](panel/README.md) | Local development, deployment and translations |
-| [Wire protocol](docs/wire-protocol.md) | Framing, encodings, message IDs and shared protocol source |
+| [Schema protocol](docs/schema-protocol.md) | The current endpoint, C# and C++ bindings, compatibility and generation |
+| [Legacy wire protocol](docs/wire-protocol.md) | Framing, encodings and message IDs for clients on `/ws` |
+| [Unreal SDK](unreal-sdk/README.md) | Session login, typed calls, inventory views and match relay |
 | [Gateway](docs/gateway.md) | Request handling and adding a handler |
 | [PostgreSQL setup](deploy/postgres/README.md) | Schema scripts and database initialization |
-| [Roadmap](docs/developer-experience-roadmap.md) | Planned serialization, customization and development tools |
+| [Roadmap](docs/developer-experience-roadmap.md) | Game development milestones and implementation guides |
 
 For repository work, read [AGENTS.md](AGENTS.md) for architecture decisions and contribution
 rules. The [backend notes](docs/legacy-backend-notes.md) retain the grain inventory and known
