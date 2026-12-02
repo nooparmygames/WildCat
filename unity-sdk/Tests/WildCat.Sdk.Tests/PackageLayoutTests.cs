@@ -39,6 +39,11 @@ namespace WildCat.Sdk.Tests
             return Path.GetRelativePath(Package, path).Replace('\\', '/');
         }
 
+        private static bool IsVendoredSource(string path)
+        {
+            return Relative(path).StartsWith("Runtime/Protocol/Schema/Serialize/", StringComparison.Ordinal);
+        }
+
         private static JsonElement ReadJson(string relativePath)
         {
             return JsonDocument.Parse(File.ReadAllText(Path.Combine(Package, relativePath))).RootElement;
@@ -160,7 +165,8 @@ namespace WildCat.Sdk.Tests
                 {
                     string text = File.ReadAllText(file);
                     Assert.DoesNotMatch(@"using\s+UnityEngine|UnityEngine\.\w+\s*\(", text);
-                    Assert.DoesNotContain("#nullable", text);
+                    if (!IsVendoredSource(file))
+                        Assert.DoesNotContain("#nullable", text);
                     Assert.DoesNotContain("System.Threading.Channels", text);
                     Assert.DoesNotMatch(@"\binit;", text);
                     Assert.DoesNotMatch(@"\brecord\s+(class|struct)?\s*\w+\s*[({]", text);
@@ -174,6 +180,7 @@ namespace WildCat.Sdk.Tests
             var textExtensions = new[] { ".cs", ".md", ".json", ".asmdef", ".jslib", ".asset", ".meta" };
             var offenders = Directory.EnumerateFiles(Package, "*", SearchOption.AllDirectories)
                 .Where(f => textExtensions.Contains(Path.GetExtension(f)))
+                .Where(f => !IsVendoredSource(f))
                 .Where(f => File.ReadAllBytes(f).Any(b => b > 127))
                 .Select(Relative)
                 .ToList();

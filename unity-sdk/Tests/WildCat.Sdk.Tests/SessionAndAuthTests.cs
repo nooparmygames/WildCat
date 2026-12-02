@@ -1,5 +1,7 @@
 using System;
+using System.Text;
 using System.Threading.Tasks;
+using WildCat.Protocol.Modules;
 using Xunit;
 
 namespace WildCat.Sdk.Tests
@@ -13,11 +15,44 @@ namespace WildCat.Sdk.Tests
         {
         }
 
-        [Fact]
-        public async Task ConnectsInitializesASessionAndLogsInWithADevice()
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task ModuleCallsUseTheAuthenticatedSessionOnTheSchemaEndpoint(bool legacy)
         {
             var (developerKey, gameKey) = await Server.CreateGameAsync();
-            WildCatClient client = NewClient();
+            var (client, login) = await LoggedInClientAsync(developerKey, gameKey,
+                configure: options =>
+                {
+                    options.ServerUri = legacy ? Server.LegacyServerUri : Server.CustomSchemaServerUri;
+                    options.WireFormat = legacy ? WildCatWireFormat.Auto : WildCatWireFormat.Schema;
+                });
+            IModuleOperationClient modules = client;
+            Guid commandId = Guid.NewGuid();
+            byte[] request = Encoding.UTF8.GetBytes("payload|");
+            if (legacy)
+            {
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    Wait.For(modules.InvokeModuleAsync("sdk.identify", commandId, 10000, request)));
+                return;
+            }
+
+            ModuleOperationResponse reply = await Wait.For(modules.InvokeModuleAsync("sdk.identify", commandId, 10000, request));
+            Assert.Equal(ModuleOperationStatus.Success, reply.Status);
+            Assert.Equal($"payload|{gameKey:D}|{login.PlayerId}|{commandId:D}", Encoding.UTF8.GetString(reply.Payload));
+
+            reply = await Wait.For(modules.InvokeModuleAsync("sdk.missing", Guid.NewGuid(), 10000, Array.Empty<byte>()));
+            Assert.Equal(ModuleOperationStatus.UnknownOperation, reply.Status);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task ConnectsInitializesASessionAndLogsInWithADevice(bool legacy)
+        {
+            var (developerKey, gameKey) = await Server.CreateGameAsync();
+            WildCatClient client = NewClient(o => o.ServerUri = legacy ? Server.LegacyServerUri : Server.ServerUri);
+            Assert.Equal(!legacy, client.Connection.UsesSchemaProtocol);
             var connected = new Recorder<bool>();
             client.Connected += () => connected.Add(true);
 
@@ -42,7 +77,8 @@ namespace WildCat.Sdk.Tests
             Assert.Equal("Ada", await Wait.For(client.Profile.GetNameAsync()));
 
             // The same device on another connection is the same account.
-            var (other, second) = await LoggedInClientAsync(developerKey, gameKey, device);
+            var (other, second) = await LoggedInClientAsync(developerKey, gameKey, device,
+                configure: o => o.ServerUri = legacy ? Server.LegacyServerUri : Server.ServerUri);
             Assert.False(second.IsNewAccount);
             Assert.Equal(first.PlayerId, second.PlayerId);
             Assert.Equal("Ada", second.PlayerName);

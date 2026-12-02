@@ -169,6 +169,14 @@ namespace WildCat.Gateway
             }
         }
 
+        // Called by the frame handler on the receive loop.
+        internal void RejectProtocol(string reason)
+        {
+            closeStatus = WebSocketCloseStatus.ProtocolError;
+            closeDescription = reason;
+            dropQueuedFrames = true;
+        }
+
         private async Task ReceiveLoopAsync(Func<byte[], Task> onFrame, CancellationToken aborted)
         {
             byte[] buffer = new byte[4 * 1024];
@@ -219,6 +227,8 @@ namespace WildCat.Gateway
                     {
                         logger.LogError(ex, "Handling a message from connection {ConnectionId} failed", Id);
                     }
+                    if (closeStatus != WebSocketCloseStatus.NormalClosure)
+                        break;
                 }
             }
             catch (WebSocketException ex)

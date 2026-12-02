@@ -1,18 +1,23 @@
-# Wire protocol between the Unity SDK and the gateway
+# WildCat WebSocket protocol
 
 The gateway and Unity SDK share the protocol defined in `backend/WildCat.Protocol`.
 It targets netstandard2.1 and C# 9 without Orleans or ASP.NET dependencies. The SDK's
 `Runtime/Protocol` folder is generated from that source; see [The SDK copy](#the-sdk-copy).
 
-This page describes the current frame format, encodings and message IDs. See
-[the gateway guide](gateway.md) for request dispatch and handler implementation.
+The gateway accepts schema frames at `/ws/v2` and legacy frames at `/ws`.
+The message tables below describe the logical requests and events shared by both endpoints.
+The [gateway guide](gateway.md) covers request dispatch and handler implementation.
+
+See [the schema protocol guide](schema-protocol.md) for the v2 encoding, fingerprints,
+compatibility and binding generation.
 
 ## Source layout
 
 ```
 backend/WildCat.Protocol/
-  Codec/         WireCodec (the only entry point), WireWriter, WireReader, WireFormatException,
+  Codec/         WireCodec (legacy frames and logical payloads), WireWriter, WireReader, WireFormatException,
                  WireLimits (collection counts and string lengths clients may send)
+  Schema/        SchemaWireCodec, generated C# types and streaming adapters, serialize.cs runtime
   Envelope/      WildCatMessageBase (the frame), WildCatMsgType, WildCatMsgHeader, MessageBase,
                  OptionalResponse<T>
   Common/        EmptyMessage, StringMessage, IntegerMessage, GuidMessage, RawMessage,
@@ -25,9 +30,10 @@ backend/WildCat.Protocol/
 
 ## The codec boundary
 
-Everything that turns messages into bytes goes through `WireCodec`; nothing outside
-`WildCat.Protocol` touches `BinaryWriter` or `BinaryReader`, so the format can be replaced in one
-place without changing the gateway handlers:
+`WireCodec` turns logical payloads into the in-process representation shared by handlers and
+Unity client methods. It also frames those payloads at the legacy endpoint. At the schema
+endpoint, `SchemaWireCodec` reads and writes the same logical values through generated field
+adapters. The gateway handlers keep the same message model for both wire formats.
 
 ```csharp
 byte[]             WireCodec.Encode(WildCatMessageBase frame)
@@ -61,14 +67,14 @@ Collections the server sends have no count limit. A payload that reads fewer byt
 accepted (a failed response of any type reads as `OptionalResponse<EmptyMessage>`); a frame is
 not.
 
-## Framing
+## Legacy framing at /ws
 
 One WebSocket binary message carries exactly one frame. Fragmented messages are reassembled by
 the gateway up to `Gateway:MaxMessageBytes` (default 1 MiB); a larger message closes the socket
 with MessageTooBig. Text messages are ignored.
 
 ```
-int16  msgType            WildCatMsgType (explicit values 6..164 with gaps, HighestInternal = 1023)
+int16  msgType            WildCatMsgType (explicit IDs with gaps, HighestInternal = 1023)
 byte   header flags       HasGameTarget=1, HasPlayerTarget=2, HasAuthData=4, (8 reserved),
                           HasRequestID=16, stored=32, buffered=64, hasTime=128 (last three unused)
 [uint32 requestID]        if HasRequestID   (client sets it; the server echoes it on the answer)
@@ -163,11 +169,15 @@ The gateway also pings the player grain at most every 5 s per connection while r
 
 ## Handled messages
 
-Every `WildCatMsgType` member carries an explicit value; the ids that survived step 2 equal the
-ordinals the legacy code got by counting the enum, removed messages leave gaps, and new messages
-take the next free id (163 and 164 are the first). Do not reuse a gap. C = client, S = server.
+Every `WildCatMsgType` member has an explicit value. Keep IDs stable across protocol versions
+and leave gaps for removed messages. The [wire contract](../contracts/wire/WildCatWire.schema)
+lists current IDs. C = client, S = server.
 "Handler" names the class in `WildCat.Gateway/Handlers`; since step 6b every handled message has
 one (the old `FrontEndServer` code and its adapter are gone).
+
+IDs 167 and 168 carry compiled module calls and responses. Each call includes its declared
+operation name and command ID. IDs 169 and 170 carry view requests and snapshots on the
+schema endpoint. See [compiled modules](compiled-modules.md) and [replicated views](replicated-views.md).
 
 Session and auth (handlers since step 6)
 
@@ -346,7 +356,8 @@ edited: change `backend/WildCat.Protocol`, then run from the repository root:
 tools/sync-protocol.sh          # or, on Windows: pwsh tools/sync-protocol.ps1
 ```
 
-The script deletes the copy and writes it again from every `.cs` file of the protocol project
+The script deletes the copy and writes it again from every `.cs` file and the serializer license
+in the protocol project
 except `ServerOnly/`, `obj/` and `bin/`, adds a README saying so and the assembly definition
 `WildCat.Protocol.asmdef` (from `tools/protocol-copy-asmdef.json`, no engine references), and
 writes Unity `.meta` files whose GUIDs are the MD5 of `wildcat-protocol:` plus the path relative
@@ -356,10 +367,3 @@ the copy's files or contents differ from the source (ignoring line endings and B
 not compile on its own as C# 9. The protocol project itself targets netstandard2.1 with
 `LangVersion` 9 so the server build catches anything Unity 6 would not compile; keep assembly
 attributes in the `.csproj`, not in `.cs` files.
-
-## Direction
-
-Keep the transport shape (one binary WebSocket message per frame, request id echo, typed error
-envelope) because the Unity SDK is built around it, keep the pinned message ids and the
-ticket-free relayed frames. A different encoding goes behind `WireCodec`, `WireWriter` and
-`WireReader`; the payload classes and everything outside the protocol project stay as they are.

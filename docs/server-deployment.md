@@ -109,7 +109,7 @@ To give a registered developer access to the developer administration page, add 
 `WildCat__Admin__AdminEmails__0` in `.env`, recreate the host with the Compose `up -d` command,
 and sign in again. An ordinary developer account can manage its own games without this role.
 
-In the Unity settings, enter `wss://games.example.com/ws` and the developer and game keys
+In the Unity settings, enter `wss://games.example.com/ws/v2` and the developer and game keys
 shown in the panel. Keep the developer secret on the server. The
 [Basic sample](../unity-sdk/Packages/com.noopsoftworks.wildcat/Samples~/Basic/README.md)
 explains the client flow and score event setup.
@@ -118,7 +118,8 @@ The service addresses are:
 
 - Panel: `https://games.example.com/panel/`
 - API reference: `https://games.example.com/openapi/v1.json`
-- Game connection: `wss://games.example.com/ws`
+- Game connection for the current Unity and Unreal SDKs: `wss://games.example.com/ws/v2`
+- Game connection for existing legacy SDKs: `wss://games.example.com/ws`
 
 ## Backups and updates
 

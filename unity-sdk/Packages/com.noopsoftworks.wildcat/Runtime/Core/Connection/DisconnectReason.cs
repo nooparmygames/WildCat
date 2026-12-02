@@ -32,5 +32,8 @@ namespace WildCat
 
         /// <summary>The connection is between a dropped socket and the next reconnection attempt.</summary>
         Reconnecting,
+
+        /// <summary>The gateway and client use different schema versions.</summary>
+        IncompatibleProtocol,
     }
 }

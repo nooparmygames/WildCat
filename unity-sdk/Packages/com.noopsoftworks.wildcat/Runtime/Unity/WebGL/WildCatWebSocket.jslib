@@ -52,7 +52,8 @@ var WildCatWebSocketLibrary = {
             {{{ makeDynCall('vi', 'WildCatWS.onError') }}}(id);
         };
         socket.onclose = function (event) {
-            {{{ makeDynCall('vii', 'WildCatWS.onClose') }}}(id, event.code);
+            var incompatibleSchema = event.code === 1002 && event.reason === "Incompatible WildCat schema version.";
+            {{{ makeDynCall('viii', 'WildCatWS.onClose') }}}(id, event.code, incompatibleSchema ? 1 : 0);
         };
         return id;
     },

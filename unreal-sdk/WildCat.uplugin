@@ -1,0 +1,11 @@
+{
+    "FileVersion": 3,
+    "Version": 1,
+    "VersionName": "0.1.0",
+    "FriendlyName": "WildCat",
+    "Description": "Client for the WildCat game backend.",
+    "Category": "Online",
+    "Modules": [
+        { "Name": "WildCat", "Type": "Runtime", "LoadingPhase": "Default" }
+    ]
+}

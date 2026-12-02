@@ -1,0 +1,7 @@
+{
+    "FileVersion": 3,
+    "Version": 1,
+    "FriendlyName": "WildCat Smoke Test",
+    "Plugins": [{ "Name": "WildCat", "Enabled": true }],
+    "Modules": [{ "Name": "WildCatSmokeTest", "Type": "Editor", "LoadingPhase": "Default" }]
+}

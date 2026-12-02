@@ -1,0 +1,12 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Prepare WildCat Crafting",
+      "type": "process",
+      "command": "pwsh",
+      "args": ["-NoProfile", "-File", "${workspaceFolder}/tools/dev.ps1", "-PrepareOnly"],
+      "problemMatcher": "$msCompile"
+    }
+  ]
+}

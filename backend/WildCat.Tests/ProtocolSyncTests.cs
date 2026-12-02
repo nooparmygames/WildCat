@@ -41,7 +41,8 @@ namespace WildCat.Tests
         /// <summary>The source files the script copies, as paths relative to the protocol folder with forward slashes.</summary>
         private static List<string> SourceFiles()
         {
-            return Directory.EnumerateFiles(SourceDir, "*.cs", SearchOption.AllDirectories)
+            return Directory.EnumerateFiles(SourceDir, "*", SearchOption.AllDirectories)
+                .Where(f => Path.GetExtension(f) == ".cs" || Path.GetFileName(f) == "LICENSE")
                 .Select(f => Path.GetRelativePath(SourceDir, f).Replace('\\', '/'))
                 .Where(f => !f.StartsWith("ServerOnly/", StringComparison.Ordinal)
                             && !f.StartsWith("obj/", StringComparison.Ordinal)
@@ -84,7 +85,7 @@ namespace WildCat.Tests
             Assert.True(Directory.Exists(CopyDir), $"{CopyDir} does not exist. {SyncHint}");
             var expected = SourceFiles();
             Assert.NotEmpty(expected);
-            Assert.Equal(expected, CopiedFiles("*.cs"));
+            Assert.Equal(expected, CopiedFiles("*.cs").Concat(CopiedFiles("LICENSE")).OrderBy(f => f, StringComparer.Ordinal));
         }
 
         [Fact]
@@ -114,8 +115,16 @@ namespace WildCat.Tests
         public void EveryCopiedFileAndFolderHasAStableUnityGuid()
         {
             Assert.Equal(ExpectedGuid(""), GuidInMeta(CopyDir + ".meta"));
-            var folders = SourceFiles().Select(f => Path.GetDirectoryName(f)?.Replace('\\', '/'))
-                .Where(d => !string.IsNullOrEmpty(d)).Distinct();
+            var folders = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var file in SourceFiles())
+            {
+                int separator = file.LastIndexOf('/');
+                while (separator >= 0)
+                {
+                    folders.Add(file[..separator]);
+                    separator = file.LastIndexOf('/', separator - 1);
+                }
+            }
             foreach (var folder in folders)
                 Assert.Equal(ExpectedGuid(folder), GuidInMeta(Path.Combine(CopyDir, folder) + ".meta"));
             foreach (var file in SourceFiles())
@@ -142,7 +151,7 @@ namespace WildCat.Tests
             var names = Directory.EnumerateFiles(CopyDir, "*", SearchOption.AllDirectories).Select(f => Path.GetFileName(f));
             Assert.DoesNotContain(names,
                 f => !f.EndsWith(".cs", StringComparison.Ordinal) && !f.EndsWith(".meta", StringComparison.Ordinal)
-                     && f != "README.md" && f != AsmdefName);
+                     && f != "README.md" && f != AsmdefName && f != "LICENSE");
         }
 
         [Fact]
@@ -160,7 +169,11 @@ namespace WildCat.Tests
             var parseOptions = new CSharpParseOptions(LanguageVersion.CSharp9);
             var trees = CopiedFiles("*.cs").Select(f =>
                 CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(CopyDir, f)), parseOptions, path: f)).ToList();
-            var wanted = new HashSet<string> { "System.Private.CoreLib.dll", "System.Runtime.dll", "System.Collections.dll", "netstandard.dll" };
+            var wanted = new HashSet<string>
+            {
+                "System.Private.CoreLib.dll", "System.Runtime.dll", "System.Collections.dll", "netstandard.dll",
+                "System.Memory.dll", "System.Numerics.Vectors.dll", "System.Runtime.InteropServices.dll",
+            };
             var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES"))
                 .Split(Path.PathSeparator)
                 .Where(p => wanted.Contains(Path.GetFileName(p)))

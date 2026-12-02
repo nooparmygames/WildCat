@@ -7,11 +7,18 @@ namespace WildCat.Gateway
     {
         public MessageRoute(WildCatMsgType requestType, WildCatMsgType responseType, SessionRequirement session,
             bool isSignInAttempt = false)
+            : this(requestType, responseType, session, isSignInAttempt, requiresSchema: false)
+        {
+        }
+
+        public MessageRoute(WildCatMsgType requestType, WildCatMsgType responseType, SessionRequirement session,
+            bool isSignInAttempt, bool requiresSchema)
         {
             RequestType = requestType;
             ResponseType = responseType;
             Session = session;
             IsSignInAttempt = isSignInAttempt;
+            RequiresSchema = requiresSchema;
         }
 
         public WildCatMsgType RequestType { get; }
@@ -30,6 +37,9 @@ namespace WildCat.Gateway
         /// dispatcher answers one over the limit itself, in arrival order, before any grain call.
         /// </summary>
         public bool IsSignInAttempt { get; }
+
+        /// <summary>True when only connections on a schema endpoint can use this route.</summary>
+        public bool RequiresSchema { get; }
 
         public override string ToString()
         {

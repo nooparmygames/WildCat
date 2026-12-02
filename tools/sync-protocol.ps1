@@ -1,7 +1,7 @@
 # Copies the shared wire protocol into the Unity SDK. The Windows twin of tools/sync-protocol.sh;
 # both write exactly the same files.
 #
-# Source: backend/WildCat.Protocol/**/*.cs, except ServerOnly/ (messages that carry a developer
+# Source: backend/WildCat.Protocol C# sources and license files, except ServerOnly/ (messages that carry a developer
 # secret and must never ship in a game client) and the obj/ and bin/ build folders.
 # Target: unity-sdk/Packages/com.noopsoftworks.wildcat/Runtime/Protocol/ in the Unity package,
 # which is deleted and written again, so files removed from the source disappear from the copy too.
@@ -43,6 +43,10 @@ function Write-Meta([string] $path, [string] $relativePath, [string] $importer) 
             $lines = @('fileFormatVersion: 2', "guid: $guid", 'TextScriptImporter:', '  externalObjects: {}',
                 '  userData: ', '  assetBundleName: ', '  assetBundleVariant: ')
         }
+        'default' {
+            $lines = @('fileFormatVersion: 2', "guid: $guid", 'DefaultImporter:', '  externalObjects: {}',
+                '  userData: ', '  assetBundleName: ', '  assetBundleVariant: ')
+        }
         'asmdef' {
             $lines = @('fileFormatVersion: 2', "guid: $guid", 'AssemblyDefinitionImporter:', '  externalObjects: {}',
                 '  userData: ', '  assetBundleName: ', '  assetBundleVariant: ')
@@ -56,13 +60,17 @@ function Write-Meta([string] $path, [string] $relativePath, [string] $importer) 
 }
 
 if (Test-Path $targetDir) {
-    Remove-Item -Recurse -Force $targetDir
+    $resolvedTarget = (Resolve-Path -LiteralPath $targetDir).Path
+    if ($resolvedTarget -ne [IO.Path]::GetFullPath($targetDir)) {
+        throw "Unexpected protocol copy location: $resolvedTarget"
+    }
+    Remove-Item -LiteralPath $resolvedTarget -Recurse -Force
 }
 New-Item -ItemType Directory -Path $targetDir | Out-Null
 Write-Meta "$targetDir.meta" '' 'folder'
 
 $sourceFull = (Resolve-Path $sourceDir).Path.TrimEnd('\', '/')
-$files = Get-ChildItem -Path $sourceFull -Recurse -File -Filter '*.cs' | Where-Object { $_.Extension -eq '.cs' } | ForEach-Object {
+$files = Get-ChildItem -LiteralPath $sourceFull -Recurse -File | Where-Object { $_.Extension -ceq '.cs' -or $_.Name -ceq 'LICENSE' } | ForEach-Object {
     $_.FullName.Substring($sourceFull.Length + 1).Replace('\', '/')
 } | Where-Object { $_ -notmatch '^(ServerOnly|obj|bin)/' } | Sort-Object -CaseSensitive
 
@@ -80,7 +88,8 @@ foreach ($rel in $files) {
     }
     $destination = Join-Path $targetDir $rel
     Copy-Item -LiteralPath (Join-Path $sourceFull $rel) -Destination $destination
-    Write-Meta "$destination.meta" $rel 'script'
+    $importer = if ($rel.EndsWith('.cs')) { 'script' } else { 'default' }
+    Write-Meta "$destination.meta" $rel $importer
     $count++
 }
 

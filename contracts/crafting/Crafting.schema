@@ -1,0 +1,20 @@
+package demo_crafting
+
+type CraftRequest
+{
+    quantity int32
+}
+
+type CraftResponse
+{
+    crafted bool
+    revision uint32
+    ore int32
+    ingots int32
+}
+
+type InventorySnapshot
+{
+    ore int32
+    ingots int32
+}

@@ -9,6 +9,39 @@ These files preserve project context for agents that can read this checkout. The
 import into account-wide ChatGPT saved memory. Keep durable project facts here, with dates and
 supporting files, and keep temporary command output in the conversation.
 
+## Schema protocol, engine clients and game modules on 2026-12-02
+
+Milestones 10 through 15 now have implementations. The canonical v2 schema generates
+the C# and C++ gateway contract and stable message IDs. The old `/ws` endpoint continues
+serving existing clients. Unity 0.2.0 and the Unreal runtime plugin use `/ws/v2`.
+The pinned compiler is schema v3.0.18. The WildCat frame fingerprint for this revision
+is `e0f4d72a785afbd5`.
+
+The [Crafting sample](../../samples/Crafting/README.md) exercises external module
+registration, generated operations, per-player inventory views, atomic command receipts,
+inspection and replay. The [local dedicated sample](../../samples/LocalDedicated/README.md)
+runs the simulation in a separate process and retries delivery of its result across lost
+acknowledgements. Cloud fleet allocation remains the hosting adapter's responsibility.
+
+Sol agents implemented the changes. Astra review led to fixes for generated collection
+storage, custom Unity gateway paths, login replacement during private replies, result
+delivery retries and stale generated files. The full Release backend run passed 932
+tests with one existing skip. All ten PostgreSQL cases ran on PostgreSQL 17, including
+durable command receipt recovery after deactivation. All 71 Unity SDK tests passed.
+Nine independent C++ and C# wire vectors matched. The schema and module generation
+checks, both sample programs and the host Docker build passed locally.
+
+Unity 6000.6.5f1 built a Windows Crafting player and an IL2CPP Web player. Chrome ran
+login, timeout, heartbeat, matchmaking, relay, session resume and schema mismatch handling.
+Unreal 5.9 built the Win64 plugin for Editor Development, Game Development and Game Shipping.
+The [Unreal smoke runner](../../tools/unreal-smoke/Run.ps1) exercised built-in requests,
+generated operations and views, matchmaking and relay against local hosts. A clean Unity
+project installed the 0.2.0 tarball and imported the Basic sample. Unity and Unreal then
+logged in as different players in the same match and verified the match ID and exact relay
+bytes in both directions. Mobile, other Unreal targets, interactive IDE breakpoints and a
+cloud fleet provider were outside these verification runs. Changes and packages are local
+to the checkout.
+
 ## Review fixes and Unity 6.6 Web runtime on 2026-10-28
 
 The owner requested fixes for all nine review findings with a Sol subagent, regression tests,

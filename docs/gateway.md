@@ -1,7 +1,9 @@
 # The WebSocket gateway
 
-The gateway accepts client connections at `/ws`, dispatches requests and sends responses and
-events. Each WebSocket binary message contains one [protocol frame](wire-protocol.md).
+The gateway accepts client connections at `/ws` for the original wire format and `/ws/v2`
+for the schema wire format. Each WebSocket binary message contains one
+[protocol frame](wire-protocol.md). Both endpoints dispatch requests and send responses and
+events using the same session and match membership checks.
 `backend/WildCat.Gateway` runs inside the silo process and calls grains through the silo's
 `IClusterClient`. Its transport handles sockets, its dispatcher checks and routes requests,
 and its handlers implement the individual operations.
@@ -10,7 +12,7 @@ and its handlers implement the individual operations.
 
 ```
 WildCat.Gateway/
-  GatewayExtensions.cs     AddGameGateway (services, options, handler discovery), MapGameGateway (/ws)
+  GatewayExtensions.cs     AddGameGateway, MapGameGateway (/ws), MapSchemaGameGateway (/ws/v2)
   GameGatewayOptions.cs    the "Gateway" configuration section
   TokenBucket.cs           a sign-in allowance (one per connection, one per address)
   AddressAttemptLimiter.cs the per-address sign-in allowances, shared by all connections
@@ -65,15 +67,18 @@ WildCat.Gateway/
 1. `WebSocketConnection` reads a whole binary message (fragments are joined up to
    `Gateway:MaxMessageBytes`; a bigger one closes the socket with MessageTooBig) and awaits the
    dispatcher's `OnFrameAsync` for it. Frames are handed on one at a time, in arrival order.
-2. The dispatcher decodes it with `WireCodec.Decode`. A frame that does not decode gets an
-   ErrorMsg (8) with code 1, "The message could not be read."
+2. The dispatcher decodes it with `WireCodec` or `SchemaWireCodec`, as selected by the endpoint.
+   A frame that does not decode gets an ErrorMsg (8) with code 1, "The message could not be read."
 3. Game messages (ids above `HighestInternal`, 1023) go to the connection's relay queue.
    It holds at most 256 messages, with a byte limit set by `Gateway:RelayQueueBytes` (4 MiB).
    When either limit is reached, the receive loop waits for space. One relay worker per connection
    checks the session, and passes each one on to the other players of the match in its game
-   target, in order, without the ticket.
-4. For any other id the dispatcher looks up the route. No route: ErrorMsg code 1, "Unsupported
-   message type". A route that is a sign-in attempt takes a token from the connection's allowance
+   target, in order. The gateway removes the ticket and player targets before forwarding the
+   message. Players using either endpoint can play in the same match. Each receives frames in
+   the format selected by their endpoint, with the same opaque game payload bytes.
+4. For any other id the dispatcher looks up the route. Requests without a route on the selected
+   endpoint receive ErrorMsg code 1, "Unsupported message type". A route that is a sign-in attempt
+   takes a token from the connection's allowance
    and then one from the allowance of the client's address (`AddressAttemptLimiter`, shared by
    all sockets from that address on this node), still in arrival order; without both the request
    is answered on its own response type with code 1, "Too many attempts, try again later".

@@ -238,13 +238,14 @@ namespace WildCat.Tests
             Assert.Equal(2, blocking.MaxRunning);
         }
 
-        private async Task<(GatewayTestClient Alice, GatewayTestClient Bob, Guid AliceSession, Guid MatchId, string BobId)> StartMatch(GatewayTestHost host)
+        private async Task<(GatewayTestClient Alice, GatewayTestClient Bob, Guid AliceSession, Guid MatchId, string BobId)> StartMatch(
+            GatewayTestHost host, bool aliceUsesSchema = false, bool bobUsesSchema = false)
         {
             var (developerKey, gameKey) = await TestSetup.CreateDeveloperAndGame(GrainFactory);
-            var alice = await host.ConnectAsync();
+            var alice = await host.ConnectAsync(useSchema: aliceUsesSchema);
             var aliceSession = await alice.InitializeSessionAsync(developerKey, gameKey);
             var aliceId = (await alice.LoginWithDeviceAsync(aliceSession, TestSetup.UniqueId("device"))).userId;
-            var bob = await host.ConnectAsync();
+            var bob = await host.ConnectAsync(useSchema: bobUsesSchema);
             var bobSession = await bob.InitializeSessionAsync(developerKey, gameKey);
             var bobId = (await bob.LoginWithDeviceAsync(bobSession, TestSetup.UniqueId("device"))).userId;
 
@@ -258,26 +259,63 @@ namespace WildCat.Tests
             return (alice, bob, aliceSession, matchId, bobId);
         }
 
-        [Fact]
-        public async Task RelayedMessagesArriveInTheOrderTheyWereSent()
+        [Theory]
+        [InlineData(false, false)]
+        [InlineData(false, true)]
+        [InlineData(true, false)]
+        [InlineData(true, true)]
+        public async Task RelayedMessagesArriveInTheOrderTheyWereSent(bool aliceUsesSchema, bool bobUsesSchema)
         {
             await using var host = await GatewayTestHost.StartAsync(cluster.Client);
-            var (alice, bob, aliceSession, matchId, _) = await StartMatch(host);
+            var (alice, bob, aliceSession, matchId, _) = await StartMatch(host, aliceUsesSchema, bobUsesSchema);
             await using var aliceClient = alice;
             await using var bobClient = bob;
 
             for (int i = 0; i < 100; ++i)
             {
-                await alice.SendAsync(WildCatMessageBase.CreateWithGameTarget(new IntegerMessage { value = i }, UserMessageType,
-                    WildCatMsgHeader.normal, matchId.ToString(), aliceSession.ToString()));
+                var message = WildCatMessageBase.CreateWithGameTarget(new IntegerMessage { value = i }, UserMessageType,
+                    WildCatMsgHeader.HasPlayerTarget, matchId.ToString(), aliceSession.ToString());
+                message.players = new[] { "ignored-target" };
+                await alice.SendAsync(message);
             }
             for (int i = 0; i < 100; ++i)
             {
                 var relayed = await bob.WaitForTypeAsync(UserMessageType);
                 Assert.Equal(i, relayed.GetPayload<IntegerMessage>().value);
                 Assert.False(relayed.hasAuthData);
+                Assert.Equal(string.Empty, relayed.ticket);
+                Assert.False(relayed.hasPlayerTarget);
                 Assert.Equal(matchId.ToString(), relayed.game);
             }
+        }
+
+        [Fact]
+        public async Task SchemaEndpointRequiresTheSchemaFormatAndAnAuthenticatedSession()
+        {
+            var (developerKey, gameKey) = await TestSetup.CreateDeveloperAndGame(GrainFactory);
+            await using var host = await GatewayTestHost.StartAsync(cluster.Client);
+            await using var client = await host.ConnectAsync(useSchema: true);
+
+            var request = client.Request(WildCatMsgType.GetNameRequest, new EmptyMessage());
+            await client.SendRawAsync(WireCodec.Encode(request));
+            var malformed = await client.WaitForTypeAsync(WildCatMsgType.ErrorMsg);
+            Assert.Equal(GatewayErrors.MalformedMessage, malformed.GetPayload<OptionalResponse<EmptyMessage>>().errorMsg);
+
+            var missingTicket = await client.RequestAsync(request);
+            Assert.Equal(WildCatMsgType.ErrorMsg, missingTicket.msgType);
+            Assert.Equal(GatewayErrors.SessionRequired, missingTicket.GetPayload<OptionalResponse<EmptyMessage>>().errorMsg);
+
+            var session = await client.InitializeSessionAsync(developerKey, gameKey);
+            await client.LoginWithDeviceAsync(session, TestSetup.UniqueId("device"));
+            var name = await client.GetNameAsync(session.ToString());
+            Assert.Equal(WildCatMsgType.GetNameResponse, name.msgType);
+            Assert.True(name.GetPayload<OptionalResponse<StringMessage>>().isSuccesful);
+
+            var forged = client.Request(WildCatMsgType.GetNameResponse,
+                OptionalResponse<StringMessage>.CreateSuccessful(new StringMessage { value = "forged" }), session.ToString());
+            var refused = await client.RequestAsync(forged);
+            Assert.Equal(WildCatMsgType.ErrorMsg, refused.msgType);
+            Assert.Equal(GatewayErrors.UnsupportedMessageType, refused.GetPayload<OptionalResponse<EmptyMessage>>().errorMsg);
         }
 
         [Fact]

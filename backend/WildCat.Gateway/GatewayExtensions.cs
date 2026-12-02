@@ -46,6 +46,7 @@ namespace WildCat.Gateway
             services.TryAddSingleton<AddressAttemptLimiter>();
             services.TryAddSingleton<PushSubscriptions>();
             services.TryAddSingleton<LoginManager>();
+            services.TryAddScoped<Modules.ModuleRewards>();
             foreach (Type handler in HandlerTypes())
                 services.TryAddEnumerable(ServiceDescriptor.Singleton(typeof(IMessageHandler), handler));
             services.TryAddSingleton<HandlerRegistry>();
@@ -72,6 +73,17 @@ namespace WildCat.Gateway
         /// </summary>
         public static IEndpointConventionBuilder MapGameGateway(this IEndpointRouteBuilder endpoints, string pattern = "/ws")
         {
+            return MapGameGateway(endpoints, pattern, useSchema: false);
+        }
+
+        /// <summary>Accepts WebSockets using the schema wire format.</summary>
+        public static IEndpointConventionBuilder MapSchemaGameGateway(this IEndpointRouteBuilder endpoints, string pattern = "/ws/v2")
+        {
+            return MapGameGateway(endpoints, pattern, useSchema: true);
+        }
+
+        private static IEndpointConventionBuilder MapGameGateway(IEndpointRouteBuilder endpoints, string pattern, bool useSchema)
+        {
             return endpoints.Map(pattern, async context =>
             {
                 if (!context.WebSockets.IsWebSocketRequest)
@@ -94,8 +106,8 @@ namespace WildCat.Gateway
                 // providers) is running before the gateway singletons are created.
                 var dispatcher = context.RequestServices.GetRequiredService<MessageDispatcher>();
                 WebSocket webSocket = await context.WebSockets.AcceptWebSocketAsync();
-                await dispatcher.RunAsync(webSocket, context.Connection.RemoteIpAddress, context.RequestAborted);
-            }).WithDisplayName("Game gateway WebSocket");
+                await dispatcher.RunAsync(webSocket, context.Connection.RemoteIpAddress, context.RequestAborted, useSchema);
+            }).WithDisplayName(useSchema ? "Game gateway schema WebSocket" : "Game gateway WebSocket");
         }
 
         /// <summary>

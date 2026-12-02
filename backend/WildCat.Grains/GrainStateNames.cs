@@ -47,6 +47,7 @@ namespace WildCat.Grains
         public const string ResourceManager = "resources";
         public const string ScriptEventCompiler = "scriptEvent";
         public const string Session = "session";
+        public const string SimulationResult = "simulationResult";
         public const string UserIdToAccountIdMap = "userIdMap";
     }
 }

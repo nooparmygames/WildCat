@@ -30,9 +30,12 @@ namespace WildCat.Gateway
             get { return false; }
         }
 
+        /// <summary>True when only connections on a schema endpoint can use this route.</summary>
+        public virtual bool RequiresSchema => false;
+
         public IEnumerable<MessageRoute> Routes
         {
-            get { yield return new MessageRoute(RequestType, ResponseType, Session, IsSignInAttempt); }
+            get { yield return new MessageRoute(RequestType, ResponseType, Session, IsSignInAttempt, RequiresSchema); }
         }
 
         public async Task HandleAsync(MessageContext context)

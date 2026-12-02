@@ -25,7 +25,7 @@ Standard 2.1 with C# 9. You can use the core from .NET tools without loading Uni
 ## Architecture
 
 ```
-game code --> client.Feature --> WildCatConnection --> ITransport --> WebSocket --> gateway /ws
+game code --> client.Feature --> WildCatConnection --> ITransport --> WebSocket --> gateway /ws/v2
     ^                                  |
     |   answers, events, relay        | receive loop, writer, heartbeat
     +--- IMainThreadDispatcher <------+ (background threads)
@@ -87,6 +87,10 @@ When a link dies without the application asking (server close, network error, mi
 Matches are not rejoined automatically; after `Reconnected`, check `Matches.GetPendingAsync()`
 and call `Matches.RejoinAsync(id)`, which answers with `Matches.Resynced`.
 
+If the two ends use incompatible schema versions, requests fail with
+`WildCatDisconnectedException` and `Disconnected` reports `IncompatibleProtocol`. The SDK
+stops reconnecting until you connect again with a matching client and gateway.
+
 ### Threading
 
 All network work happens on thread pool threads (`ConfigureAwait(false)` throughout the core).
@@ -127,6 +131,7 @@ Never block the main thread on an SDK Task: the completion is queued for the nex
 | `Inventory` | `GetAsync`, `RemoveAsync`, `UnlockAsync`, `GetUnlockTimeAsync` (no grants from clients) |
 | `Scripts` | `ExecuteAsync(name, args)` returning a `ScriptResult`, `ExecuteAsync<T>(name, args)` |
 | `ServerTime` | `GetAsync()`, then `Now`, `Offset`, `IsSynchronized` |
+| `Views` | `SubscribeAsync<T>(viewId, key, decode, onSnapshot, cancellationToken)` |
 
 Script event arguments and results are int, short, long, bool, byte, byte[], float, double or
 string. Relay payloads are `MessageBase` subclasses that write their fields in
@@ -139,11 +144,23 @@ names over 128, cloud data keys over 100 and values over 65,536 characters, more
 data keys in `Friends.GetAsync`, 64 script arguments or 256 items to remove. Inviting by user name
 or email address succeeds whether or not an account has it; only an unknown player id fails.
 
+### Compiled modules and views
+
+Pass your logged-in `WildCatClient` to the generated client for your game module. Each generated
+call sends a typed operation with a command ID and a server deadline. Cancelling the client task
+ends the local wait. The server can still finish an operation it already received.
+
+A generated view subscription decodes snapshots for one key in the current player session.
+Each callback delivers a complete replacement value. Keep the cancellation token for as long
+as the view is needed, then cancel it. After `Reconnected`, start a fresh subscription to read
+the current snapshot. Module calls and views require the schema wire format.
+
 ### Options
 
 | `WildCatClientOptions` | Default | |
 |---|---|---|
-| `ServerUri` | `ws://localhost:5000/ws` | ws:// or wss:// |
+| `ServerUri` | `ws://localhost:5000/ws/v2` | ws:// or wss:// |
+| `WireFormat` | `Auto` | Auto selects the schema format for URLs ending in `/ws/v2`. Use `/ws` for legacy servers. Select `Schema` or `Legacy` explicitly when a gateway or reverse proxy uses a custom path. |
 | `ConnectTimeout` | 10 s | |
 | `RequestTimeout` | 15 s | per request; FindMatch adds its wait |
 | `HeartbeatInterval` / `HeartbeatTimeout` | 10 s / 15 s | zero interval turns heartbeats off |

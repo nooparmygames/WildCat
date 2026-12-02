@@ -7,7 +7,7 @@ read the leaderboard, and invite, accept and list friends.
 The sample creates its UI and objects at runtime. Add it to an empty scene:
 
 1. Start a server. From the repository root, `dotnet run --project backend/WildCat.Host` runs
-   one on `ws://localhost:5000/ws` with the development developer and game keys that
+   one on `ws://localhost:5000/ws/v2` with the development developer and game keys that
    `WildCatSettings.asset` in this folder already holds (`1111...` and `2222...`).
 2. Import the sample: Window > Package Manager > WildCat > Samples > Basic > Import.
 3. Open a new empty scene, then choose WildCat > Add Client To Scene. It adds a "WildCat" object

@@ -19,6 +19,47 @@ namespace WildCat.Sdk.Tests
         {
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task SchemaMismatchStopsReconnectionAndReportsTheReason(bool duringResume)
+        {
+            var (developerKey, gameKey) = await Server.CreateGameAsync();
+            WildCatClient client = NewClient(options => options.HeartbeatInterval = TimeSpan.Zero);
+            var disconnected = new TaskCompletionSource<DisconnectedEventArgs>(TaskCreationOptions.RunContinuationsAsynchronously);
+            client.Disconnected += args => disconnected.TrySetResult(args);
+            try
+            {
+                if (duringResume)
+                {
+                    await Wait.For(client.ConnectAsync());
+                    await Wait.For(client.Session.InitializeAsync(developerKey, gameKey));
+                    Server.RejectSchemaVersion = true;
+                    Assert.Equal(1, Server.DropAllConnections());
+                }
+                else
+                {
+                    Server.RejectSchemaVersion = true;
+                    await Wait.For(client.ConnectAsync());
+                    var error = await Assert.ThrowsAsync<WildCatDisconnectedException>(() =>
+                        Wait.For(client.Session.InitializeAsync(developerKey, gameKey)));
+                    Assert.Equal(DisconnectReason.IncompatibleProtocol, error.Reason);
+                }
+
+                var result = await Wait.For(disconnected.Task);
+                Assert.Equal(DisconnectReason.IncompatibleProtocol, result.Reason);
+                Assert.Equal("Incompatible WildCat schema version.", result.Error.Message);
+                Assert.Equal(ConnectionState.Disconnected, client.Connection.State);
+                int attempts = Server.ConnectionAttempts;
+                await Task.Delay(600);
+                Assert.Equal(attempts, Server.ConnectionAttempts);
+            }
+            finally
+            {
+                Server.RejectSchemaVersion = false;
+            }
+        }
+
         [Fact]
         public async Task ARequestWithoutAnAnswerInTimeFailsWithATimeoutAndTheLateAnswerIsIgnored()
         {

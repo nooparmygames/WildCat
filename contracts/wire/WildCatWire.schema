@@ -1,0 +1,597 @@
+package wildcat_v2
+
+type FrameHeader
+{
+    const(0x32544357, 32)
+    const(0, 64) // generator-supplied wire fingerprint
+    message_type int16
+    has_request bool
+    has_ticket bool
+    has_game bool
+    has_players bool
+    if has_request
+    {
+        request_id uint32
+    }
+    if has_ticket
+    {
+        ticket string(512)
+    }
+    if has_game
+    {
+        game string(512)
+    }
+    if has_players
+    {
+        players [..64]PlayerTarget
+    }
+}
+
+type PlayerTarget
+{
+    name string(512)
+}
+
+type GuidValue
+{
+    octets [16]uint8
+}
+
+type RelayPayload
+{
+    payload bytes(1048576)
+}
+
+type InitializeSession
+{
+    developer_key GuidValue
+    game_key GuidValue
+}
+
+type ResponseHeader
+{
+    success bool
+    if !success
+    {
+        error_code int32
+        error_message string(4096)
+    }
+}
+
+type Authenticate
+{
+    ticket string(512)
+    login_type uint8
+    id string(1024)
+    password string(4096)
+    auto_create bool
+    extra_data [..64]StringPair
+}
+
+type StringPair
+{
+    key string(512)
+    value string(1048576)
+}
+
+type AuthenticationResult
+{
+    user_id string(512)
+    name string(512)
+    ticket string(512)
+    newly_created bool
+}
+
+type FindMatch
+{
+    match_type string(512)
+    skill uint32
+    wait_time uint32
+}
+
+type FindMatchResult
+{
+    game_id GuidValue
+    match_type string(512)
+    players [..1024]PlayerTarget
+}
+
+type ModuleOperationRequest
+{
+    operation string(512)
+    command_id GuidValue
+    timeout_milliseconds int32
+    payload bytes(65536)
+}
+
+type ModuleOperationResponse
+{
+    status uint8
+    payload bytes(65536)
+}
+type Text
+{
+    value string(262144)
+}
+
+type ShortText
+{
+    value string(1024)
+}
+
+type Ticks
+{
+    value int64
+}
+
+type Milliseconds
+{
+    value float64
+}
+
+type CreateAccount
+{
+    ticket string(512)
+    login_type uint8
+    id string(1024)
+    password string(4096)
+    extra_data [..64]StringPair
+}
+
+type AddAuthentication
+{
+    login_type uint8
+    id string(1024)
+    password string(4096)
+    extra_data [..64]StringPair
+}
+
+type ActivateEmail
+{
+    ticket string(512)
+    email string(1024)
+    code string(512)
+}
+
+type ResetPassword
+{
+    email string(1024)
+    code string(512)
+    password string(4096)
+}
+
+type CloudData
+{
+    key string(512)
+    value string(262144)
+}
+
+type PublicCloudData
+{
+    has_value bool
+    if has_value
+    {
+        value string(262144)
+    }
+}
+
+type PlayerPublicCloudData
+{
+    player string(512)
+    key string(512)
+}
+
+// server-only SetPublisherData
+type SetPublisherData
+{
+    developer_key GuidValue
+    developer_secret GuidValue
+    key string(512)
+    value string(262144)
+}
+
+// server-only GetPublisherData
+type GetPublisherData
+{
+    developer_key GuidValue
+    developer_secret GuidValue
+    key string(512)
+}
+
+type Challenge
+{
+    timeout uint32
+    player string(512)
+    player_name string(512)
+    has_data bool
+    if has_data
+    {
+        data bytes(1048576)
+    }
+    game_key GuidValue
+}
+
+type ChallengeEntry
+{
+    status uint8
+    game_id GuidValue
+    player string(512)
+    player_name string(512)
+    has_data bool
+    if has_data
+    {
+        data bytes(1048576)
+    }
+}
+
+type ChallengeRequests
+{
+    sent [..64]ChallengeEntry
+    received [..64]ChallengeEntry
+}
+
+type GetFriends
+{
+    keys [..64]PlayerTarget
+}
+
+type InviteFriend
+{
+    value string(1024)
+    invitation_type uint8
+    data bytes(1048576)
+}
+
+type FriendReply
+{
+    player string(512)
+    data bytes(1048576)
+}
+
+type FriendEvent
+{
+    status uint8
+    player string(512)
+    name string(512)
+    has_data bool
+    if has_data
+    {
+        data bytes(1048576)
+    }
+}
+
+type PublicDataEntry
+{
+    key string(512)
+    value string(262144)
+}
+
+type FriendEntry
+{
+    user_id string(512)
+    name string(512)
+    status uint8
+    data [..64]PublicDataEntry
+}
+
+type FriendInvitation
+{
+    player string(512)
+    name string(512)
+    creation_ticks int64
+    data bytes(1048576)
+}
+
+type FriendList
+{
+    friends [..512]FriendEntry
+    sent [..64]FriendInvitation
+    received [..64]FriendInvitation
+}
+
+type MatchPlayer
+{
+    player string(512)
+    game GuidValue
+}
+
+type GameFinished
+{
+    disconnected bool
+    game GuidValue
+}
+
+type SetMatchProperty
+{
+    game GuidValue
+    player_property bool
+    key string(512)
+    value bytes(10240)
+}
+
+type MatchProperty
+{
+    game GuidValue
+    has_player bool
+    if has_player
+    {
+        player string(512)
+    }
+    key string(512)
+    value bytes(10240)
+}
+
+type PendingMatch
+{
+    match_id GuidValue
+    start_ticks int64
+    players [..256]PlayerTarget
+}
+
+type PendingMatches
+{
+    matches [..64]PendingMatch
+}
+
+type MatchPropertyEntry
+{
+    key string(512)
+    value bytes(10240)
+}
+
+type PlayerProperties
+{
+    player string(512)
+    properties [..64]MatchPropertyEntry
+}
+
+type MatchSync
+{
+    game GuidValue
+    game_properties [..64]MatchPropertyEntry
+    player_properties [..64]PlayerProperties
+}
+
+type GetLeaderboard
+{
+    query_type uint8
+    name string(512)
+    count int32
+    offset int32
+}
+
+type LeaderboardEntry
+{
+    player string(512)
+    name string(512)
+    score int32
+    entry_ticks int64
+}
+
+type Leaderboard
+{
+    query_type uint8
+    rank int32
+    count int32
+    entries [..100]LeaderboardEntry
+}
+
+type SetLeaderboard
+{
+    name string(512)
+    score int32
+}
+
+type InventoryItem
+{
+    name string(512)
+    count int32
+}
+
+type InventoryChange
+{
+    inventory string(512)
+    items [..256]InventoryItem
+}
+
+type Inventory
+{
+    items [..4096]InventoryItem
+}
+
+type SubscribeView
+{
+    view_id uint32
+    key string(512)
+    epoch string(512)
+    revision int64
+}
+
+type ViewSnapshot
+{
+    epoch string(512)
+    revision int64
+    has_snapshot bool
+    snapshot bytes(49152)
+}
+
+type ScriptBlob
+{
+    value bytes(65536)
+}
+
+type ScriptBool
+{
+    value bool
+}
+
+type ScriptByte
+{
+    value uint8
+}
+
+type ScriptShort
+{
+    value int16
+}
+
+type ScriptInt
+{
+    value int32
+}
+
+type ScriptFloat
+{
+    value float32
+}
+
+union ScriptValue
+{
+    bool_value ScriptBool
+    octet ScriptByte
+    short_integer ScriptShort
+    integer ScriptInt
+    long_integer Ticks
+    single ScriptFloat
+    double_precision Milliseconds
+    text Text
+    blob ScriptBlob
+}
+
+type ExecuteScript
+{
+    typed bool
+    if typed
+    {
+        event_name string(512)
+        arguments [..64]ScriptValue
+    }
+}
+
+type ScriptResult
+{
+    has_value bool
+    if has_value
+    {
+        value ScriptValue
+    }
+}
+
+// The following declarations associate frame message names with their body
+// types. Response denotes the conditional ResponseHeader followed by the
+// success body. Empty carries no body bits.
+// frame 6 InitializeSessionRequest InitializeSession
+// frame 7 InitializeSessionResponse GuidValue response
+// frame 8 ErrorMsg Empty response
+// frame 9 GamePlayerAddedEvent MatchPlayer
+// frame 10 GameFinishedEvent GameFinished
+// frame 13 LeaveGameRequest Empty
+// frame 14 LeaveGameResponse Empty response
+// frame 15 FindMatchRequest FindMatch
+// frame 16 FindMatchResponse FindMatchResult response
+// frame 17 StartChallengeRequest Challenge
+// frame 18 StartChallengeResponse Empty response
+// frame 19 StartChallengeRequestedEvent Challenge response
+// frame 20 AcceptChallengeRequest Challenge
+// frame 21 AcceptChallengeResponse Empty response
+// frame 22 ChallengeAcceptedEvent Challenge response
+// frame 23 DenyChallengeRequest Challenge
+// frame 24 DenyChallengeResponse Empty response
+// frame 25 ChallengeDeniedEvent Challenge response
+// frame 26 GetLeaderboardRequest GetLeaderboard
+// frame 27 GetLeaderboardResponse Leaderboard response
+// frame 28 SetLeaderboardRequest SetLeaderboard
+// frame 29 SetLeaderboardResponse Empty response
+// frame 30 GetCloudDataRequest ShortText
+// frame 31 GetCloudDataResponse Text response
+// frame 32 SetCloudDataRequest CloudData
+// frame 33 SetCloudDataResponse Empty response
+// frame 34 GetPublisherDataRequest ShortText
+// frame 35 GetPublisherDataResponse Text response
+// frame 36 GetNameRequest Empty
+// frame 37 GetNameResponse ShortText response
+// frame 38 SetNameRequest ShortText
+// frame 39 SetNameResponse Empty response
+// frame 42 GetServerTimeRequest Empty
+// frame 43 GetServerTimeResponse Ticks response
+// frame 62 SetPublisherDataRequest_S SetPublisherData
+// frame 63 SetPublisherDataResponse_S Empty response
+// frame 64 GetPublisherDataRequest_S GetPublisherData
+// frame 65 GetPublisherDataResponse_S Text response
+// frame 66 ExecuteScriptEventRequest ExecuteScript
+// frame 67 ExecuteScriptEventResponse ScriptResult response
+// frame 68 GetPlayerNameRequest ShortText
+// frame 69 GetPlayerNameResponse ShortText response
+// frame 70 GetPlayerPublicCloudDataRequest PlayerPublicCloudData
+// frame 71 GetPlayerPublicCloudDataResponse PublicCloudData response
+// frame 72 SetPublicCloudDataRequest CloudData
+// frame 73 SetPublicCloudDataResponse Empty response
+// frame 74 GetPublicCloudDataRequest ShortText
+// frame 75 GetPublicCloudDataResponse PublicCloudData response
+// frame 76 AuthenticateRequest Authenticate
+// frame 77 AuthenticateResponse AuthenticationResult response
+// frame 78 CreateNewAccountRequest CreateAccount
+// frame 79 CreateNewAccountResponse ShortText response
+// frame 80 EmailActivationRequest ActivateEmail
+// frame 81 EmailActivationResponse Empty response
+// frame 82 AddAuthMechanismToAccountRequest AddAuthentication
+// frame 83 AddAuthMechanismToAccountResponse Empty response
+// frame 84 RecoverPasswordRequest ShortText
+// frame 85 RecoverPasswordResponse Empty response
+// frame 86 ResendActivationRequest ShortText
+// frame 87 ResendActivationResponse Empty response
+// frame 88 GetFriendsRequest GetFriends
+// frame 89 GetFriendsResponse FriendList response
+// frame 90 InviteFriendRequest InviteFriend
+// frame 91 InviteFriendResponse Empty response
+// frame 92 FriendshipInvitationEvent FriendEvent response
+// frame 93 AcceptFriendRequest FriendReply
+// frame 94 AcceptFriendResponse Empty response
+// frame 95 FriendshipAcceptedEvent FriendEvent response
+// frame 96 DenyFriendRequest FriendReply
+// frame 97 DenyFriendResponse Empty response
+// frame 98 FriendshipDeniedEvent FriendEvent response
+// frame 99 FriendStatusChangedEvent FriendEvent response
+// frame 100 HeartBeatRequest Empty
+// frame 101 HeartBeatResponse Empty response
+// frame 109 GetInventoryRequest ShortText
+// frame 110 GetInventoryResponse Inventory response
+// frame 111 AddItemToInventoryRequest InventoryChange
+// frame 112 AddItemToInventoryResponse Inventory response
+// frame 113 SetItemToInventoryRequest InventoryChange
+// frame 114 SetItemToInventoryResponse Inventory response
+// frame 115 RemoveInventoryItemRequest InventoryChange
+// frame 116 RemoveInventoryItemResponse Inventory response
+// frame 119 UnlockInventoryRequest ShortText
+// frame 120 UnlockInventoryResponse Inventory response
+// frame 121 GetInventoryUnlockTimeRequest ShortText
+// frame 122 GetInventoryUnlockTimeResponse Milliseconds response
+// frame 125 GamePlayerRemovedEvent MatchPlayer
+// frame 126 GamePlayerRejoinedEvent MatchPlayer
+// frame 127 MatchRejoinSyncEvent MatchSync
+// frame 128 MatchPropertyChangedEvent MatchProperty
+// frame 129 SetMatchPropertyRequest SetMatchProperty
+// frame 130 SetMatchPropertyResponse Empty response
+// frame 131 GetPlayerPendingMatchesRequest Empty
+// frame 132 GetPlayerMatchesResponse PendingMatches response
+// frame 133 RejoinMatchRequest GuidValue
+// frame 134 RejoinMatchResponse Empty response
+// frame 161 GetPlayerChallengesRequest Empty
+// frame 162 GetPlayerChallengesResponse ChallengeRequests response
+// frame 163 ResetPasswordWithCodeRequest ResetPassword
+// frame 164 ResetPasswordWithCodeResponse Empty response
+// frame 167 ModuleOperationRequest ModuleOperationRequest
+// frame 168 ModuleOperationResponse ModuleOperationResponse response
+// frame 169 ViewControlRequest SubscribeView
+// frame 170 ViewFrame ViewSnapshot response
+
+// Retired legacy names remain in the C# enum so existing sources still compile.
+// reserved 44 CreateEnvironmentRequest
+// reserved 45 CreateEnvironmentResponse
+// reserved 107 GetDefinedItemsRequest
+// reserved 108 GetDefinedItemsResponse
+// reserved 117 BuyItemRequest
+// reserved 118 BuyItemResponse
+// reserved 123 ConsumeItemRequest
+// reserved 124 ConsumeItemResponse
+// relay-boundary 1023

@@ -1,7 +1,7 @@
 # Builds and tests the backend (with the PostgreSQL provider tests against a real database) and the
 # engine-free part of the Unity SDK (against the real gateway, without Unity), checks
 # compose.yaml against the .env the README's quick start produces, lints, tests and builds the panel,
-# and checks that the host's Docker image still builds.
+# checks that the host's Docker image still builds, and runs the protocol and sample smoke tests.
 
 name: CI
 
@@ -18,6 +18,50 @@ permissions:
   contents: read
 
 jobs:
+  interop:
+    name: Protocol and module contract interoperability
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install the pinned schema compiler
+        working-directory: ${{ runner.temp }}
+        run: |
+          archive=schema_v3.0.18_linux_amd64.tar.gz
+          curl --fail --silent --show-error --location --output "$archive" \
+            "https://github.com/mas-bandwidth/schema/releases/download/v3.0.18/$archive"
+          echo "1f9d7730c903b5d1556081c74e30eb70d7be0711b0e73f15d86a2a7be670383b  $archive" | sha256sum --check
+          tar -xf "$archive" schema
+
+      - name: Check generated wire and module contracts
+        run: |
+          python tools/generate-wire.py --schema "$RUNNER_TEMP/schema" --check
+          dotnet run --project tools/WildCat.ModuleGen -- \
+            "$RUNNER_TEMP/schema" contracts/crafting/Crafting.schema contracts/crafting/operations.json \
+            samples/Crafting/Generated/Shared samples/Crafting/Generated/Server \
+            samples/Crafting/Generated/Unreal --verify
+
+      - name: Run the Crafting sample host and client
+        timeout-minutes: 3
+        run: |
+          dotnet build samples/Crafting/Host/Crafting.Host.csproj -c Release
+          dotnet build samples/Crafting/Client/Crafting.Client.csproj -c Release
+          pwsh -NoProfile -File samples/Crafting/Verify.ps1
+
+      - name: Run the local dedicated server sample
+        timeout-minutes: 3
+        run: |
+          dotnet build samples/LocalDedicated/LocalDedicated.csproj -c Release
+          timeout --kill-after=10s 90s dotnet run --project samples/LocalDedicated/LocalDedicated.csproj -c Release --no-build -- smoke
+
+      - name: Check C++ and C# golden vectors
+        run: python tools/interop/check.py
+
   backend:
     name: Backend and Unity SDK build and tests
     runs-on: ubuntu-latest

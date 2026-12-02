@@ -28,6 +28,9 @@ unity-sdk/         Unity 6 project embedding the SDK package Packages/com.noopso
 tools/             sync-protocol.sh and sync-protocol.ps1 (copy the protocol into the SDK),
                    unity-package-meta.sh (writes missing Unity .meta files for the package)
 panel/             the React developer panel (Vite, TypeScript); see panel/README.md
+unreal-sdk/        Unreal Engine runtime plugin for the schema protocol
+contracts/         authoritative wire schema and the Crafting module contract
+samples/           external Crafting host and clients, and a local dedicated worker example
 deploy/postgres/   the Orleans PostgreSQL schema scripts used by compose.yaml and CI
 docs/              legacy-backend-notes.md (grain inventory, flows, bug list),
                    wire-protocol.md (framing, encodings, codec, message table),
@@ -262,18 +265,22 @@ game engine. See [the customization and developer experience roadmap](docs/devel
 for scope and implementation order. Compiled C# modules, grains and
 sets of grains are the primary extension model; runtime scripting is not a current priority.
 
-10. (Planned) Add Glenn Fiedler's serialize/schema support, multilingual contracts and protocol
-    compatibility handling at the client/server boundary.
-11. (Planned) Add public compiled-module extension APIs and generated typed RPC clients and
-    server adapters without requiring framework forks.
-12. (Planned) Add typed state subscriptions, permission-scoped replicated views and optional
-    room/match modules and shared deterministic actions.
-13. (Planned) Add integrated local startup, breakpoint debugging, entity/state inspection,
-    request tracing and recorded replay for debugging.
-14. (Planned) Define state ownership, persistence boundaries, duplicate handling and recovery
-    semantics for custom commands.
-15. (Planned) Add optional authoritative simulation modules and dedicated-server hosting
-    integrations, keeping persistent services and simulation execution separate.
+10. (Implemented) The [schema endpoint](docs/schema-protocol.md) at `/ws/v2` serves
+    the Unity and Unreal SDKs. Keep `/ws` available for existing clients.
+11. (Implemented) [Compiled modules](docs/compiled-modules.md) register operations and
+    policies in the game host. Generate typed C# and C++ calls from the module contract.
+12. (Implemented) [Replicated views](docs/replicated-views.md) expose authorized projections
+    using an epoch and revision. An optional room helper owns membership and action rules.
+13. (Implemented) [Local development](docs/local-development.md) includes a launch command,
+    IDE profile, inspector, tracing and command replay. Modules declare the state and replay
+    inputs they expose to the local developer.
+14. (Implemented) [Durable commands](docs/command-recovery.md) store receipts with owner
+    state and checkpoint operations that span owners.
+15. (Implemented) [Simulation hosting](docs/authoritative-simulation.md) admits matched
+    players and records results. The local dedicated sample runs the match in a child process.
+
+When changing v2, edit `contracts/wire/WildCatWire.schema`, run `python tools/generate-wire.py`
+with the pinned compiler, then sync the Unity package. CI verifies the checked-in bindings.
 
 ## Working rules for this repo
 

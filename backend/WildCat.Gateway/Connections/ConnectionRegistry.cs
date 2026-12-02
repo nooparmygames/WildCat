@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using WildCat.Protocol;
 
 namespace WildCat.Gateway
 {
@@ -40,13 +41,16 @@ namespace WildCat.Gateway
         }
 
         /// <summary>
-        /// Queues a frame for the player's connection on this node. False when the player has no
-        /// connection here (an event can still arrive just after a socket closed) or it is closing.
+        /// Queues a frame from the player connection stream on this node. The stream uses
+        /// <see cref="WireCodec"/> and schema connections encode the frame in their own format.
+        /// Returns false when the player has no connection here or its socket is closing.
         /// </summary>
         public bool SendToPlayer(string playerId, byte[] frame)
         {
             var connection = GetByPlayer(playerId);
-            return connection != null && connection.TrySend(frame);
+            if (connection == null)
+                return false;
+            return connection.UseSchema ? connection.Send(WireCodec.Decode(frame)) : connection.TrySend(frame);
         }
 
         /// <summary>True while <paramref name="connection"/> is registered, that is, its socket has not closed.</summary>

@@ -14,8 +14,8 @@ using Xunit;
 namespace WildCat.Tests
 {
     /// <summary>
-    /// The real WebSocket gateway on Kestrel at a free loopback port, mapped at /ws like the host
-    /// does, using the test cluster's client in place of the silo's. Everything the gateway logs is
+    /// The real WebSocket gateway on Kestrel at a free loopback port, using the test cluster's
+    /// client in place of the silo's. Everything the gateway logs is
     /// captured in <see cref="Logs"/>.
     /// </summary>
     internal sealed class GatewayTestHost : IAsyncDisposable
@@ -70,6 +70,7 @@ namespace WildCat.Tests
                 app.UseForwardedHeaders(new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedFor });
             app.UseWebSockets();
             app.MapGameGateway("/ws");
+            app.MapSchemaGameGateway();
             await app.StartAsync().WaitAsync(TestSetup.Timeout);
 
             var address = new Uri(app.Urls.First());
@@ -78,9 +79,10 @@ namespace WildCat.Tests
 
         /// <param name="origin">An Origin header to send.</param>
         /// <param name="forwardedFor">An X-Forwarded-For header to send (see the forwardedHeaders option of StartAsync).</param>
-        public Task<GatewayTestClient> ConnectAsync(string origin = null, string forwardedFor = null)
+        public Task<GatewayTestClient> ConnectAsync(string origin = null, string forwardedFor = null, bool useSchema = false)
         {
-            return GatewayTestClient.ConnectAsync(WebSocketUri, origin, forwardedFor);
+            var uri = useSchema ? new Uri(WebSocketUri, "/ws/v2") : WebSocketUri;
+            return GatewayTestClient.ConnectAsync(uri, origin, forwardedFor, useSchema);
         }
 
         /// <summary>A bare socket that reads nothing unless the test does, for transport tests.</summary>
@@ -100,7 +102,7 @@ namespace WildCat.Tests
     }
 
     /// <summary>
-    /// A WebSocket client speaking the wire protocol through <see cref="WireCodec"/>. A background
+    /// A WebSocket client speaking either wire format. A background
     /// loop reads every frame; tests wait for the frames they expect with a bounded wait and can
     /// look at everything received.
     /// </summary>
@@ -110,6 +112,7 @@ namespace WildCat.Tests
         public static readonly TimeSpan FrameTimeout = TimeSpan.FromSeconds(15);
 
         private readonly ClientWebSocket socket;
+        private readonly bool useSchema;
         private readonly SemaphoreSlim sendLock = new SemaphoreSlim(1, 1);
         private readonly Channel<WildCatMessageBase> incoming = Channel.CreateUnbounded<WildCatMessageBase>();
         private readonly List<WildCatMessageBase> unclaimed = new List<WildCatMessageBase>();
@@ -117,13 +120,15 @@ namespace WildCat.Tests
         private readonly Task receiveLoop;
         private int lastRequestId;
 
-        private GatewayTestClient(ClientWebSocket socket)
+        private GatewayTestClient(ClientWebSocket socket, bool useSchema)
         {
             this.socket = socket;
+            this.useSchema = useSchema;
             receiveLoop = Task.Run(ReceiveLoop);
         }
 
-        public static async Task<GatewayTestClient> ConnectAsync(Uri uri, string origin = null, string forwardedFor = null)
+        public static async Task<GatewayTestClient> ConnectAsync(Uri uri, string origin = null, string forwardedFor = null,
+            bool useSchema = false)
         {
             var socket = new ClientWebSocket();
             if (origin != null)
@@ -132,7 +137,7 @@ namespace WildCat.Tests
                 socket.Options.SetRequestHeader("X-Forwarded-For", forwardedFor);
             using var timeout = new CancellationTokenSource(TestSetup.Timeout);
             await socket.ConnectAsync(uri, timeout.Token);
-            return new GatewayTestClient(socket);
+            return new GatewayTestClient(socket, useSchema);
         }
 
         /// <summary>Every frame received so far, in arrival order.</summary>
@@ -160,7 +165,7 @@ namespace WildCat.Tests
 
         public Task SendAsync(WildCatMessageBase message)
         {
-            return SendRawAsync(WireCodec.Encode(message));
+            return SendRawAsync(useSchema ? SchemaWireCodec.Encode(message) : WireCodec.Encode(message));
         }
 
         public async Task SendRawAsync(byte[] frame)
@@ -340,7 +345,8 @@ namespace WildCat.Tests
                         frame.Write(buffer, 0, result.Count);
                     } while (!result.EndOfMessage);
 
-                    var message = WireCodec.Decode(frame.ToArray());
+                    byte[] bytes = frame.ToArray();
+                    var message = useSchema ? SchemaWireCodec.Decode(bytes) : WireCodec.Decode(bytes);
                     lock (received)
                         received.Add(message);
                     incoming.Writer.TryWrite(message);

@@ -6,7 +6,7 @@ relay matches, leaderboards, inventory, cloud data and server script events, ove
 Request/response operations return Tasks. The connection handles request timeouts, heartbeats
 and automatic reconnection with session resume.
 
-Version 0.1.0 is a pre-release for Unity 6.6. The API may change before 1.0.
+Version 0.2.0 is a pre-release for Unity 6.6. The API may change before 1.0.
 See [platform support](Documentation~/index.md#platform-support) for WebGL and mobile limits.
 
 ## Install
@@ -29,7 +29,7 @@ To work on the SDK itself, open `unity-sdk/` in the repository: the package is e
 ## Quick start
 
 1. WildCat > Create Or Select Settings, and fill in the server URL (`wss://...` in production,
-   `ws://localhost:5000/ws` for a local server) and the developer and game keys.
+   `ws://localhost:5000/ws/v2` for a local server) and the developer and game keys.
 2. WildCat > Add Client To Scene adds a "WildCat" object with the WildCat Client component
    (`WildCatBehaviour`) using those settings.
 3. Use its client from any script:

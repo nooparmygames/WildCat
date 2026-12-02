@@ -17,7 +17,11 @@ namespace WildCat.Unity
     {
         [Tooltip("The gateway's WebSocket URL. Use wss:// for anything but a server on this machine; passwords are sent as plain text.")]
         [SerializeField]
-        private string serverUrl = "ws://localhost:5000/ws";
+        private string serverUrl = "ws://localhost:5000/ws/v2";
+
+        [Tooltip("Auto uses the schema format for /ws/v2 URLs. Choose an explicit format if your gateway uses a custom URL.")]
+        [SerializeField]
+        private WildCatWireFormat wireFormat = WildCatWireFormat.Auto;
 
         [Tooltip("The developer key (a GUID) from the admin panel.")]
         [SerializeField]
@@ -68,6 +72,12 @@ namespace WildCat.Unity
         {
             get { return serverUrl; }
             set { serverUrl = value; }
+        }
+
+        public WildCatWireFormat WireFormat
+        {
+            get { return wireFormat; }
+            set { wireFormat = value; }
         }
 
         public string DeveloperKey
@@ -123,6 +133,7 @@ namespace WildCat.Unity
             return new WildCatClientOptions
             {
                 ServerUri = uri,
+                WireFormat = wireFormat,
                 RequestTimeout = TimeSpan.FromSeconds(Math.Max(1f, requestTimeoutSeconds)),
                 HeartbeatInterval = TimeSpan.FromSeconds(Math.Max(0f, heartbeatIntervalSeconds)),
                 AutoReconnect = autoReconnect,

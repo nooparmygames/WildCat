@@ -21,13 +21,14 @@ namespace WildCat.Gateway
         private volatile LoginState login;
 
         internal GatewayConnection(WebSocketConnection transport, TokenBucket authAttempts, int maxConcurrentRequests,
-            long relayQueueBytes, IPAddress remoteAddress = null)
+            long relayQueueBytes, IPAddress remoteAddress = null, bool useSchema = false)
         {
             Transport = transport ?? throw new ArgumentNullException(nameof(transport));
             AuthAttempts = authAttempts ?? throw new ArgumentNullException(nameof(authAttempts));
             RequestSlots = new SemaphoreSlim(maxConcurrentRequests, maxConcurrentRequests);
             RelayQueue = new RelayQueue(RelayQueueCapacity, relayQueueBytes);
             RemoteAddress = remoteAddress;
+            UseSchema = useSchema;
         }
 
         /// <summary>
@@ -134,7 +135,7 @@ namespace WildCat.Gateway
             previous?.End();
         }
 
-        /// <summary>Queues an encoded frame for the socket; never waits (see <see cref="WebSocketConnection.TrySend"/>).</summary>
+        /// <summary>Queues a frame already encoded in this socket's wire format; never waits.</summary>
         public bool TrySend(byte[] frame)
         {
             return Transport.TrySend(frame);
@@ -143,8 +144,10 @@ namespace WildCat.Gateway
         /// <summary>Encodes a frame and queues it for the socket; never waits.</summary>
         public bool Send(WildCatMessageBase message)
         {
-            return Transport.TrySend(WireCodec.Encode(message));
+            return Transport.TrySend(UseSchema ? SchemaWireCodec.Encode(message) : WireCodec.Encode(message));
         }
+
+        internal bool UseSchema { get; }
 
         internal WebSocketConnection Transport { get; }
 

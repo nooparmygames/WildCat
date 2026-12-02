@@ -45,13 +45,18 @@ namespace WildCat
             {
                 WebSocketReceiveResult result = await socket.ReceiveAsync(new ArraySegment<byte>(buffer), cancellationToken).ConfigureAwait(false);
                 if (result.MessageType == WebSocketMessageType.Close)
+                {
+                    if (result.CloseStatus == WebSocketCloseStatus.ProtocolError
+                        && result.CloseStatusDescription == "Incompatible WildCat schema version.")
+                    {
+                        throw new WildCatDisconnectedException(result.CloseStatusDescription, DisconnectReason.IncompatibleProtocol);
+                    }
                     return null;
+                }
                 if (result.MessageType != WebSocketMessageType.Binary)
                 {
-                    // Text messages are not part of the protocol. Skip the rest of this one.
+                    // Text messages are not part of the protocol.
                     parts = null;
-                    while (!result.EndOfMessage)
-                        result = await socket.ReceiveAsync(new ArraySegment<byte>(buffer), cancellationToken).ConfigureAwait(false);
                     continue;
                 }
 

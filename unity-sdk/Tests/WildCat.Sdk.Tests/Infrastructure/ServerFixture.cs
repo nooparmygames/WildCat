@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Linq;
+using System.Net.WebSockets;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Builder;
@@ -12,6 +13,7 @@ using Orleans;
 using Orleans.Hosting;
 using Orleans.TestingHost;
 using WildCat.Gateway;
+using WildCat.Gateway.Modules;
 using WildCat.Grains;
 using WildCat.Interfaces;
 using Xunit;
@@ -30,6 +32,7 @@ namespace WildCat.Sdk.Tests
         private WebApplication app;
         private int connectionAttempts;
         private volatile bool refuseConnections;
+        private volatile bool rejectSchemaVersion;
 
         public InProcessTestCluster Cluster { get; private set; }
 
@@ -43,6 +46,9 @@ namespace WildCat.Sdk.Tests
 
         /// <summary>The gateway's WebSocket URL.</summary>
         public Uri ServerUri { get; private set; }
+
+        public Uri LegacyServerUri { get; private set; }
+        public Uri CustomSchemaServerUri { get; private set; }
 
         /// <summary>WebSocket requests that reached the gateway's path, refused ones included.</summary>
         public int ConnectionAttempts
@@ -61,6 +67,12 @@ namespace WildCat.Sdk.Tests
         {
             get { return refuseConnections; }
             set { refuseConnections = value; }
+        }
+
+        public bool RejectSchemaVersion
+        {
+            get { return rejectSchemaVersion; }
+            set { rejectSchemaVersion = value; }
         }
 
         public async Task InitializeAsync()
@@ -82,6 +94,8 @@ namespace WildCat.Sdk.Tests
             web.Logging.ClearProviders();
             web.Services.AddSingleton(Cluster.Client);
             web.Services.AddGameGateway();
+            web.Services.AddModuleOperation<IdentifyModule, byte[], byte[]>("sdk.identify",
+                bytes => bytes, bytes => bytes);
             app = web.Build();
             app.UseWebSockets();
             app.Use(async (context, next) =>
@@ -100,7 +114,15 @@ namespace WildCat.Sdk.Tests
                 sockets[context] = 0;
                 try
                 {
-                    await next(context);
+                    if (rejectSchemaVersion && context.Request.Path == "/ws/v2")
+                    {
+                        using WebSocket socket = await context.WebSockets.AcceptWebSocketAsync();
+                        await socket.ReceiveAsync(new ArraySegment<byte>(new byte[512]), context.RequestAborted);
+                        await socket.CloseOutputAsync(WebSocketCloseStatus.ProtocolError,
+                            "Incompatible WildCat schema version.", context.RequestAborted);
+                    }
+                    else
+                        await next(context);
                 }
                 finally
                 {
@@ -108,10 +130,14 @@ namespace WildCat.Sdk.Tests
                 }
             });
             app.MapGameGateway("/ws");
+            app.MapSchemaGameGateway();
+            app.MapSchemaGameGateway("/ws/custom");
             await app.StartAsync().WaitAsync(Wait.Long);
 
             var address = new Uri(app.Urls.First());
-            ServerUri = new Uri($"ws://{address.Host}:{address.Port}/ws");
+            LegacyServerUri = new Uri($"ws://{address.Host}:{address.Port}/ws");
+            ServerUri = new Uri($"ws://{address.Host}:{address.Port}/ws/v2");
+            CustomSchemaServerUri = new Uri($"ws://{address.Host}:{address.Port}/ws/custom");
         }
 
         /// <summary>Aborts every open WebSocket on the server side, as a crashed proxy or a lost network would.</summary>
@@ -149,6 +175,18 @@ namespace WildCat.Sdk.Tests
             }
             if (Cluster != null)
                 await Cluster.DisposeAsync();
+        }
+
+        private sealed class IdentifyModule : IModuleOperation<byte[], byte[]>
+        {
+            public IdentifyModule() { }
+
+            public Task<byte[]> ExecuteAsync(ModuleOperationContext context, byte[] request)
+            {
+                string identity = $"{context.GameId:D}|{context.PlayerId}|{context.CommandId:D}";
+                byte[] result = System.Text.Encoding.UTF8.GetBytes(identity);
+                return Task.FromResult(request.Concat(result).ToArray());
+            }
         }
     }
 

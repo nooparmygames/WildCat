@@ -32,7 +32,7 @@ public sealed class WebGLSmoke : MonoBehaviour
             var factory = new TrackingFactory();
             first = new WildCatClient(new WildCatClientOptions
             {
-                ServerUri = new Uri("ws://127.0.0.1:5000/ws"),
+                ServerUri = new Uri("ws://127.0.0.1:5000/ws/v2"),
                 HeartbeatInterval = TimeSpan.FromSeconds(0.25),
                 HeartbeatTimeout = TimeSpan.FromSeconds(3),
                 RequestTimeout = TimeSpan.FromSeconds(5),
@@ -45,7 +45,7 @@ public sealed class WebGLSmoke : MonoBehaviour
             Debug.Log("WILDCAT_WEBGL_CONNECTED");
 
             var settings = ScriptableObject.CreateInstance<WildCatSettings>();
-            settings.ServerUrl = "ws://127.0.0.1:5000/ws";
+            settings.ServerUrl = "ws://127.0.0.1:5000/ws/v2";
             settings.DeveloperKey = Developer.ToString();
             settings.GameKey = Game.ToString();
             settings.HeartbeatIntervalSeconds = 1;
@@ -94,6 +94,7 @@ public sealed class WebGLSmoke : MonoBehaviour
             Debug.Log("WILDCAT_WEBGL_RECONNECTED");
             await first.DisconnectAsync();
             await second.Client.DisconnectAsync();
+            await CheckIncompatibleSchemaAsync();
             finished = true;
             Debug.Log("WILDCAT_WEBGL_SMOKE_PASS");
         }
@@ -102,6 +103,33 @@ public sealed class WebGLSmoke : MonoBehaviour
             finished = true;
             Debug.LogError("WILDCAT_WEBGL_SMOKE_FAIL: " + ex);
         }
+    }
+
+    private async Task CheckIncompatibleSchemaAsync()
+    {
+        var factory = new TrackingFactory { CorruptFingerprint = true };
+        using var client = new WildCatClient(new WildCatClientOptions
+        {
+            ServerUri = first.Connection.ServerUri,
+            HeartbeatInterval = TimeSpan.Zero,
+        }, dispatcher, factory, scheduler: scheduler);
+        DisconnectReason? disconnected = null;
+        bool reconnecting = false;
+        client.Disconnected += args => disconnected = args.Reason;
+        client.Reconnecting += _ => reconnecting = true;
+        await client.ConnectAsync();
+        try
+        {
+            await client.Session.InitializeAsync(Developer, Game);
+            throw new InvalidOperationException("A mismatched schema started a session.");
+        }
+        catch (WildCatDisconnectedException error) when (error.Reason == DisconnectReason.IncompatibleProtocol)
+        {
+            await Until(() => disconnected.HasValue, "schema rejection");
+            Require(disconnected == DisconnectReason.IncompatibleProtocol && !reconnecting && !client.IsConnected,
+                "An incompatible schema triggered reconnection.");
+        }
+        Debug.Log("WILDCAT_WEBGL_SCHEMA_REJECTED");
     }
 
     private void Update()
@@ -135,6 +163,8 @@ public sealed class WebGLSmoke : MonoBehaviour
     private sealed class TrackingFactory : ITransportFactory
     {
         internal ITransport Current;
+        internal bool CorruptFingerprint;
+
         public ITransport Create(WildCatClientOptions options)
         {
 #if UNITY_WEBGL && !UNITY_EDITOR
@@ -142,7 +172,28 @@ public sealed class WebGLSmoke : MonoBehaviour
 #else
             Current = new ClientWebSocketTransportFactory().Create(options);
 #endif
+            if (CorruptFingerprint)
+                Current = new IncompatibleSchemaTransport(Current);
             return Current;
+        }
+    }
+
+    private sealed class IncompatibleSchemaTransport : ITransport
+    {
+        private readonly ITransport socket;
+
+        public IncompatibleSchemaTransport(ITransport socket) { this.socket = socket; }
+
+        public Task ConnectAsync(Uri uri, CancellationToken cancellationToken) => socket.ConnectAsync(uri, cancellationToken);
+        public Task<byte[]> ReceiveAsync(CancellationToken cancellationToken) => socket.ReceiveAsync(cancellationToken);
+        public Task CloseAsync(CancellationToken cancellationToken) => socket.CloseAsync(cancellationToken);
+        public void Abort() => socket.Abort();
+        public void Dispose() => socket.Dispose();
+
+        public Task SendAsync(byte[] message, CancellationToken cancellationToken)
+        {
+            message[4] ^= 1; // The fingerprint follows the four-byte schema magic.
+            return socket.SendAsync(message, cancellationToken);
         }
     }
 }

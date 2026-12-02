@@ -1,6 +1,8 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using WildCat.Protocol;
+using WildCat.Protocol.Modules;
 
 namespace WildCat
 {
@@ -10,14 +12,14 @@ namespace WildCat
     /// </summary>
     /// <example>
     /// <code>
-    /// var client = new WildCatClient(new WildCatClientOptions { ServerUri = new Uri("wss://game.example.com/ws") });
+    /// var client = new WildCatClient(new WildCatClientOptions { ServerUri = new Uri("wss://game.example.com/ws/v2") });
     /// await client.ConnectAsync();
     /// await client.Session.InitializeAsync(developerKey, gameKey);
     /// LoginResult login = await client.Auth.LoginWithDeviceAsync(deviceId);
     /// MatchInfo match = await client.Matchmaking.FindMatchAsync("duel");
     /// </code>
     /// </example>
-    public sealed class WildCatClient : IDisposable
+    public sealed class WildCatClient : IDisposable, IModuleOperationClient
     {
         /// <param name="options">Server URL, timeouts and reconnection settings; copied.</param>
         /// <param name="dispatcher">
@@ -44,6 +46,7 @@ namespace WildCat
             Inventory = new InventoryClient(Connection);
             Scripts = new ScriptsClient(Connection);
             ServerTime = new ServerTimeClient(Connection);
+            Views = new ViewsClient(Connection);
 
             Session.NewSession += Auth.Clear;
             Connection.ResumeHandler = ResumeAsync;
@@ -95,6 +98,31 @@ namespace WildCat
 
         /// <summary>The server's clock.</summary>
         public ServerTimeClient ServerTime { get; }
+
+        /// <summary>Typed snapshots of server state scoped to the current player.</summary>
+        public ViewsClient Views { get; }
+
+        Task<ModuleOperationResponse> IModuleOperationClient.InvokeModuleAsync(string operation, Guid commandId,
+            int timeoutMilliseconds, byte[] payload, CancellationToken cancellationToken)
+        {
+            if (!Connection.UsesSchemaProtocol)
+                return Task.FromException<ModuleOperationResponse>(
+                    new InvalidOperationException("Compiled module operations require the schema wire format."));
+            if (timeoutMilliseconds < 1 || timeoutMilliseconds > ModuleOperationRequest.MaxTimeoutMilliseconds)
+                return Task.FromException<ModuleOperationResponse>(new ArgumentOutOfRangeException(nameof(timeoutMilliseconds)));
+
+            var request = new ModuleOperationRequest
+            {
+                Operation = operation,
+                CommandId = commandId,
+                TimeoutMilliseconds = timeoutMilliseconds,
+                Payload = payload,
+            };
+            // Leave time for the queue and round trip so a server deadline can reach the caller.
+            TimeSpan timeout = Connection.Options.RequestTimeout + TimeSpan.FromMilliseconds(timeoutMilliseconds);
+            return Connection.SendRequestAsync<ModuleOperationResponse>(WildCatMsgType.ModuleOperationRequest,
+                request, WildCatMsgType.ModuleOperationResponse, true, null, timeout, false, cancellationToken);
+        }
 
         /// <summary>True while the connection is open and not reconnecting.</summary>
         public bool IsConnected

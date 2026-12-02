@@ -2,6 +2,14 @@ using System;
 
 namespace WildCat
 {
+    public enum WildCatWireFormat
+    {
+        /// <summary>Use the schema format for URL paths ending in /ws/v2 and legacy elsewhere.</summary>
+        Auto = 0,
+        Legacy = 1,
+        Schema = 2,
+    }
+
     /// <summary>
     /// Settings of a <see cref="WildCatClient"/>. The client copies them when it is created, so
     /// changing an options object afterwards has no effect on it. In Unity the WildCatSettings asset
@@ -9,8 +17,13 @@ namespace WildCat
     /// </summary>
     public sealed class WildCatClientOptions
     {
-        /// <summary>The gateway's WebSocket URL, for example wss://game.example.com/ws. Must be ws:// or wss://.</summary>
-        public Uri ServerUri { get; set; } = new Uri("ws://localhost:5000/ws");
+        /// <summary>
+        /// The gateway's WebSocket URL. The default endpoint uses the schema format.
+        /// </summary>
+        public Uri ServerUri { get; set; } = new Uri("ws://localhost:5000/ws/v2");
+
+        /// <summary>Choose an explicit wire format for a gateway or proxy with a custom URL path.</summary>
+        public WildCatWireFormat WireFormat { get; set; } = WildCatWireFormat.Auto;
 
         /// <summary>How long opening the socket may take.</summary>
         public TimeSpan ConnectTimeout { get; set; } = TimeSpan.FromSeconds(10);
@@ -116,6 +129,8 @@ namespace WildCat
                 throw new ArgumentException("WildCatClientOptions.ServerUri is not set.");
             if (!ServerUri.IsAbsoluteUri || (ServerUri.Scheme != "ws" && ServerUri.Scheme != "wss"))
                 throw new ArgumentException("WildCatClientOptions.ServerUri must be a ws:// or wss:// URL, not " + ServerUri + ".");
+            if (WireFormat != WildCatWireFormat.Auto && WireFormat != WildCatWireFormat.Legacy && WireFormat != WildCatWireFormat.Schema)
+                throw new ArgumentOutOfRangeException(nameof(WireFormat));
             if (ConnectTimeout <= TimeSpan.Zero)
                 throw new ArgumentException("WildCatClientOptions.ConnectTimeout must be positive.");
             if (RequestTimeout <= TimeSpan.Zero)

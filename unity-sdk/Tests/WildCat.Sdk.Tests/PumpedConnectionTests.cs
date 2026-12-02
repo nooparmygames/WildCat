@@ -178,7 +178,7 @@ public sealed class PumpedConnectionTests
         public Task SendAsync(byte[] message, CancellationToken cancellationToken)
         {
             SendThread = Environment.CurrentManagedThreadId;
-            Sent.Add(WireCodec.Decode(message));
+            Sent.Add(SchemaWireCodec.Decode(message));
             return Task.CompletedTask;
         }
         public Task<byte[]> ReceiveAsync(CancellationToken cancellationToken)
@@ -193,7 +193,7 @@ public sealed class PumpedConnectionTests
             var pending = receiving;
             receiving = null;
             receiveRegistration.Dispose();
-            pending.TrySetResult(WireCodec.Encode(message));
+            pending.TrySetResult(SchemaWireCodec.Encode(message));
         }
         public Task CloseAsync(CancellationToken cancellationToken) => Task.CompletedTask;
         public void Abort() { receiving?.TrySetException(new InvalidOperationException("Socket dropped.")); }

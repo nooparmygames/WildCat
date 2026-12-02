@@ -7,7 +7,7 @@ namespace WildCat.Protocol
     /// followed by stray bytes, a negative or impossible length, or values the payload type cannot
     /// hold. Decoding never throws anything else for bad input.
     /// </summary>
-    public sealed class WireFormatException : FormatException
+    public class WireFormatException : FormatException
     {
         public WireFormatException(string message) : base(message)
         {

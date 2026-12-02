@@ -10,9 +10,9 @@ namespace WildCat.Gateway
     /// <summary>
     /// Subscribes a logged in connection to its player's streams and pushes what arrives on them
     /// to the client: PlayerConnection (frames the grains built, such as match events and relayed
-    /// game messages), ChallengeEvents and FriendEvents. The callbacks only encode a frame and queue
-    /// it on the connection (<see cref="GatewayConnection.TrySend"/>); they never wait for a socket,
-    /// so one slow client cannot hold up the stream.
+    /// game messages), ChallengeEvents and FriendEvents. Frames are queued in the recipient's
+    /// wire format. These callbacks never wait for a socket, so one slow client cannot hold up
+    /// the stream.
     /// </summary>
     /// <remarks>
     /// Stream subscriptions belong to this node's cluster client, not to a socket, so the callbacks
@@ -80,11 +80,18 @@ namespace WildCat.Gateway
 
         private Task OnPlayerConnectionMessage(PlayerConnectionMessage message)
         {
-            // The frame was encoded by the grain that sent it; it only has to be queued.
             if (message != null && message.eventType == PlayerConnectionMessage.EventType.DataTransfer
                                 && message.player != null && message.data != null)
             {
-                registry.SendToPlayer(message.player.GetPrimaryKeyString(), message.data);
+                string playerId = message.player.GetPrimaryKeyString();
+                try
+                {
+                    registry.SendToPlayer(playerId, message.data);
+                }
+                catch (Exception ex)
+                {
+                    logger.LogError(ex, "Pushing a connection event to player {PlayerId} failed", playerId);
+                }
             }
             return Task.CompletedTask;
         }

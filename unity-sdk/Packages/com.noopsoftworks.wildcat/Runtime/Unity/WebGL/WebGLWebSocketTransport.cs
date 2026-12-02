@@ -23,7 +23,7 @@ namespace WildCat.Unity
         private delegate void OpenCallback(int socket);
         private delegate void MessageCallback(int socket, IntPtr data, int length);
         private delegate void ErrorCallback(int socket);
-        private delegate void CloseCallback(int socket, int code);
+        private delegate void CloseCallback(int socket, int code, int incompatibleSchema);
 
         [DllImport("__Internal")]
         private static extern void WildCatWebSocket_SetCallbacks(OpenCallback onOpen, MessageCallback onMessage,
@@ -297,11 +297,19 @@ namespace WildCat.Unity
         }
 
         [MonoPInvokeCallback(typeof(CloseCallback))]
-        private static void OnClose(int id, int code)
+        private static void OnClose(int id, int code, int incompatibleSchema)
         {
             WebGLWebSocketTransport transport;
             if (Sockets.TryGetValue(id, out transport))
-                transport.Closed(code == 1000);
+            {
+                if (incompatibleSchema != 0)
+                {
+                    transport.Fail(new WildCatDisconnectedException("Incompatible WildCat schema version.",
+                        DisconnectReason.IncompatibleProtocol));
+                }
+                else
+                    transport.Closed(code == 1000);
+            }
         }
 #endif
     }

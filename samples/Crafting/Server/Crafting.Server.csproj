@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <Import Project="../../../backend/Directory.Build.props" />
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Orleans.Sdk" />
+    <ProjectReference Include="../../../backend/WildCat.Grains/WildCat.Grains.csproj" />
+    <ProjectReference Include="../../../backend/WildCat.Gateway/WildCat.Gateway.csproj" />
+    <Compile Include="../Generated/Shared/Crafting.cs" />
+    <Compile Include="../Generated/Server/**/*.cs" />
+  </ItemGroup>
+
+</Project>

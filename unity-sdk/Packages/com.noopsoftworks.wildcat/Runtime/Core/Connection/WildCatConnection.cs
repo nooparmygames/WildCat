@@ -67,6 +67,9 @@ namespace WildCat
                 throw new ArgumentNullException(nameof(options));
             this.options = options.Clone();
             this.options.Validate();
+            UsesSchemaProtocol = this.options.WireFormat == WildCatWireFormat.Schema
+                || (this.options.WireFormat == WildCatWireFormat.Auto
+                    && this.options.ServerUri.AbsolutePath.TrimEnd('/').EndsWith("/ws/v2", StringComparison.OrdinalIgnoreCase));
             this.dispatcher = dispatcher ?? InlineDispatcher.Instance;
             this.transportFactory = transportFactory ?? new ClientWebSocketTransportFactory();
             this.logger = logger ?? NullWildCatLogger.Instance;
@@ -118,6 +121,9 @@ namespace WildCat
             get { return options.ServerUri; }
         }
 
+        /// <summary>Whether this connection uses the schema format.</summary>
+        public bool UsesSchemaProtocol { get; }
+
         /// <summary>The settings in use (a copy of the ones given).</summary>
         internal WildCatClientOptions Options
         {
@@ -130,6 +136,8 @@ namespace WildCat
         }
 
         internal bool CaptureContext => scheduler.CaptureContext;
+
+        internal Task DelayAsync(TimeSpan delay, CancellationToken cancellationToken) => scheduler.DelayAsync(delay, cancellationToken);
 
         /// <summary>
         /// The round trip time of the last answered heartbeat, from the moment its frame went to the
@@ -189,10 +197,29 @@ namespace WildCat
             }
         }
 
+        private long sessionGeneration;
+
+        internal long GetLoggedInSessionGeneration()
+        {
+            lock (gate)
+            {
+                if (!loggedIn || string.IsNullOrEmpty(ticket))
+                    throw new InvalidOperationException("A player session is required to subscribe.");
+                return sessionGeneration;
+            }
+        }
+
+        internal bool IsCurrentSession(long generation)
+        {
+            lock (gate)
+                return loggedIn && sessionGeneration == generation;
+        }
+
         internal void SetSession(string newTicket, bool isLoggedIn)
         {
             lock (gate)
             {
+                sessionGeneration++;
                 ticket = newTicket;
                 loggedIn = isLoggedIn;
             }
@@ -327,7 +354,7 @@ namespace WildCat
         {
             if (frame == null)
                 throw new ArgumentNullException(nameof(frame));
-            byte[] encoded = WireCodec.Encode(frame);
+            byte[] encoded = EncodeFrame(frame);
             if (encoded.Length > options.MaxMessageBytes)
                 throw TooLarge(frame.msgType, encoded.Length);
             Link current;
@@ -344,6 +371,11 @@ namespace WildCat
         {
             return new ArgumentException("The " + type + " message is " + size + " bytes, more than WildCatClientOptions.MaxMessageBytes ("
                                          + options.MaxMessageBytes + "); the gateway would close the connection. Nothing was sent.");
+        }
+
+        private byte[] EncodeFrame(WildCatMessageBase frame)
+        {
+            return UsesSchemaProtocol ? SchemaWireCodec.Encode(frame) : WireCodec.Encode(frame);
         }
 
         /// <summary>
@@ -447,7 +479,7 @@ namespace WildCat
         /// </remarks>
         internal Task<T> SendRequestAsync<T>(WildCatMsgType requestType, MessageBase payload, WildCatMsgType responseType,
             bool sendTicket, string gameTarget, TimeSpan? timeout, bool isInternal, CancellationToken cancellationToken,
-            Action<T, TimeSpan> onAnswer = null)
+            Action<T, TimeSpan> onAnswer = null, long? expectedSessionGeneration = null)
             where T : MessageBase, new()
         {
             if (payload == null)
@@ -462,6 +494,8 @@ namespace WildCat
                 if (!usable)
                     return Task.FromException<T>(NotConnected(requestType));
                 currentTicket = ticket;
+                if (expectedSessionGeneration.HasValue && (!loggedIn || sessionGeneration != expectedSessionGeneration.Value))
+                    return Task.FromException<T>(new WildCatDisconnectedException("The subscription session changed.", DisconnectReason.ResumeFailed));
             }
             if (cancellationToken.IsCancellationRequested)
                 return Task.FromCanceled<T>(cancellationToken);
@@ -489,7 +523,7 @@ namespace WildCat
                 {
                     frame = WildCatMessageBase.CreateWithRequestID(payload, requestType, WildCatMsgHeader.normal, id);
                 }
-                encoded = WireCodec.Encode(frame);
+                encoded = EncodeFrame(frame);
             }
             catch (Exception ex)
             {
@@ -679,12 +713,18 @@ namespace WildCat
                 current.RequestClose();
                 await Task.WhenAny(current.Writer, scheduler.DelayAsync(CloseHandshakeTimeout)).ConfigureAwait(CaptureContext);
             }
+            catch (Exception ex) when (ex is WireSchemaMismatchException
+                || ex is WildCatDisconnectedException disconnected && disconnected.Reason == DisconnectReason.IncompatibleProtocol)
+            {
+                reason = DisconnectReason.IncompatibleProtocol;
+                error = ex;
+            }
             catch (Exception ex)
             {
                 reason = DisconnectReason.ConnectionLost;
                 error = ex;
             }
-            if (current.WasAborted)
+            if (current.WasAborted && reason != DisconnectReason.IncompatibleProtocol)
             {
                 reason = current.StopReason;
                 error = current.StopError ?? error;
@@ -816,9 +856,9 @@ namespace WildCat
             WildCatMessageBase frame;
             try
             {
-                frame = WireCodec.Decode(message);
+                frame = UsesSchemaProtocol ? SchemaWireCodec.Decode(message) : WireCodec.Decode(message);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (!(ex is WireSchemaMismatchException))
             {
                 Log(WildCatLogLevel.Warning, "Dropped a message from the server that could not be read: " + ex.Message, null);
                 return;
@@ -902,6 +942,14 @@ namespace WildCat
             {
             }
 
+            if (reason == DisconnectReason.IncompatibleProtocol)
+            {
+                CancellationTokenSource incompatibleLifetime;
+                lock (gate)
+                    incompatibleLifetime = link == current ? lifetime : null;
+                CancelQuietly(incompatibleLifetime);
+            }
+
             foreach (KeyValuePair<uint, PendingRequest> entry in pending)
             {
                 if (entry.Value.Link != current)
@@ -925,12 +973,12 @@ namespace WildCat
                     reason = DisconnectReason.ClientClosed;
                     error = null;
                 }
-                else if (state == ConnectionState.Reconnecting)
+                else if (state == ConnectionState.Reconnecting && reason != DisconnectReason.IncompatibleProtocol)
                 {
                     // The reconnection loop owns this link and sees its resume fail.
                     return;
                 }
-                else if (state == ConnectionState.Connected && options.AutoReconnect)
+                else if (state == ConnectionState.Connected && options.AutoReconnect && reason != DisconnectReason.IncompatibleProtocol)
                 {
                     state = ConnectionState.Reconnecting;
                     loggedIn = false;
@@ -952,7 +1000,7 @@ namespace WildCat
         {
             Exception lastError = dropError;
             int attempt = 0;
-            while (true)
+            while (!stop.IsCancellationRequested)
             {
                 attempt++;
                 if (options.MaxReconnectAttempts > 0 && attempt > options.MaxReconnectAttempts)
@@ -1088,6 +1136,29 @@ namespace WildCat
         {
             lock (random)
                 return random.NextDouble();
+        }
+
+        internal async Task DispatchAsync(Action action, CancellationToken cancellationToken)
+        {
+            var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            using (cancellationToken.Register(() => completion.TrySetCanceled()))
+            {
+                dispatcher.Post(() =>
+                {
+                    if (completion.Task.IsCompleted)
+                        return;
+                    try
+                    {
+                        action();
+                        completion.TrySetResult(true);
+                    }
+                    catch (Exception ex)
+                    {
+                        completion.TrySetException(ex);
+                    }
+                });
+                await completion.Task.ConfigureAwait(CaptureContext);
+            }
         }
 
         internal void Post(Action action)

@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Net;
 using System.Net.WebSockets;
 using System.Threading;
@@ -23,6 +24,7 @@ namespace WildCat.Gateway
     /// </summary>
     public sealed class MessageDispatcher
     {
+        private static readonly ActivitySource Activities = new("WildCat.Gateway");
         private static readonly TimeSpan HeartBeatPingInterval = TimeSpan.FromSeconds(5);
 
         private readonly HandlerRegistry handlers;
@@ -64,13 +66,18 @@ namespace WildCat.Gateway
         /// the sign-in limit counts against; null when unknown) until it closes, then releases its
         /// login. Returns when the socket is closed.
         /// </summary>
-        public async Task RunAsync(WebSocket socket, IPAddress remoteAddress, CancellationToken aborted)
+        public Task RunAsync(WebSocket socket, IPAddress remoteAddress, CancellationToken aborted)
+        {
+            return RunAsync(socket, remoteAddress, aborted, useSchema: false);
+        }
+
+        internal async Task RunAsync(WebSocket socket, IPAddress remoteAddress, CancellationToken aborted, bool useSchema)
         {
             var transport = new WebSocketConnection(socket, WebSocketConnection.NextId(), options.MaxMessageBytes,
                 options.OutboundQueueCapacity, options.OutboundQueueBytes, transportLogger);
             var connection = new GatewayConnection(transport,
                 new TokenBucket(options.AuthAttemptBurst, TimeSpan.FromMinutes(1) / options.AuthAttemptsPerMinute, timeProvider),
-                options.MaxConcurrentRequests, options.RelayQueueBytes, remoteAddress);
+                options.MaxConcurrentRequests, options.RelayQueueBytes, remoteAddress, useSchema);
             connections.Add(connection);
             logger.LogDebug("Connection {ConnectionId} opened", connection.Id);
             Task relayWorker = Task.Run(() => RelayLoopAsync(connection));
@@ -89,10 +96,18 @@ namespace WildCat.Gateway
         /// <summary>Called by the receive loop for each frame, in order. Waits only for queue space.</summary>
         internal async Task OnFrameAsync(GatewayConnection connection, byte[] frame)
         {
+            DateTimeOffset receivedAtUtc = timeProvider.GetUtcNow();
             WildCatMessageBase message;
             try
             {
-                message = WireCodec.Decode(frame);
+                message = connection.UseSchema ? SchemaWireCodec.Decode(frame) : WireCodec.Decode(frame);
+            }
+            catch (WireSchemaMismatchException)
+            {
+                const string reason = "Incompatible WildCat schema version.";
+                logger.LogInformation("Connection {ConnectionId} closed: {Reason}", connection.Id, reason);
+                connection.Transport.RejectProtocol(reason);
+                return;
             }
             catch (WireFormatException ex)
             {
@@ -116,12 +131,13 @@ namespace WildCat.Gateway
                 return;
             }
 
-            if (!handlers.TryGet(message.msgType, out MessageRoute route, out IMessageHandler handler))
+            if (!handlers.TryGet(message.msgType, out MessageRoute route, out IMessageHandler handler)
+                || (route.RequiresSchema && !connection.UseSchema))
             {
                 // Ids up to HighestInternal are the server's own: requests nobody serves and every
                 // server event and response. They are never relayed, so a player cannot forge
                 // server events or responses to the rest of a match.
-                logger.LogInformation("Refused message type {MessageType} from connection {ConnectionId}: no handler",
+                logger.LogInformation("Refused message type {MessageType} from connection {ConnectionId}: unsupported route",
                     message.msgType, connection.Id);
                 SendError(connection, message, GatewayErrors.Refused, GatewayErrors.UnsupportedMessageType);
                 return;
@@ -138,6 +154,7 @@ namespace WildCat.Gateway
                 return;
             }
 
+            var queueStarted = Stopwatch.GetTimestamp();
             try
             {
                 await connection.RequestSlots.WaitAsync(connection.Closing);
@@ -146,7 +163,7 @@ namespace WildCat.Gateway
             {
                 return;
             }
-            _ = ProcessRequestAsync(connection, message, route, handler);
+            _ = ProcessRequestAsync(connection, message, route, handler, queueStarted, receivedAtUtc);
         }
 
         /// <summary>Takes a sign-in attempt from the connection's allowance and then from its address's.</summary>
@@ -157,21 +174,41 @@ namespace WildCat.Gateway
 
         /// <summary>Runs one request to the end. Never throws; releases the request slot.</summary>
         private async Task ProcessRequestAsync(GatewayConnection connection, WildCatMessageBase message, MessageRoute route,
-            IMessageHandler handler)
+            IMessageHandler handler, long queueStarted, DateTimeOffset receivedAtUtc)
         {
+            // Each message on a socket gets its own trace, independent of the upgrade request.
+            if (Activities.HasListeners())
+                Activity.Current = null;
+            using var activity = Activities.StartActivity("gateway.dispatch", ActivityKind.Server);
+            activity?.SetTag("gateway.message_type", (int)message.msgType);
+            activity?.SetTag("gateway.queue_ms", Stopwatch.GetElapsedTime(queueStarted).TotalMilliseconds);
+            if (message.hasRequestID)
+                activity?.SetTag("wildcat.request_id", message.requestID);
             try
             {
                 // Let the receive loop go on to the next frame straight away.
                 await Task.Yield();
-                MessageContext context = await CreateContextAsync(connection, message, route);
+                MessageContext context = await CreateContextAsync(connection, message, route, receivedAtUtc);
+                if (activity != null && context?.Session is { } session)
+                {
+                    activity.SetTag("wildcat.game_id", session.GameKey.ToString("D"));
+                    if (Guid.TryParse(session.UserID, out var playerId))
+                        activity.SetTag("wildcat.player_id", playerId.ToString("D"));
+                    if (message.HasGameTarget && Guid.TryParse(message.game, out var matchId))
+                        activity.SetTag("wildcat.match_id", matchId.ToString("D"));
+                }
                 if (context != null)
                     await handler.HandleAsync(context);
+                else
+                    activity?.SetStatus(ActivityStatusCode.Error);
             }
             catch (OperationCanceledException) when (connection.Closing.IsCancellationRequested)
             {
+                activity?.SetStatus(ActivityStatusCode.Error);
             }
             catch (Exception ex)
             {
+                activity?.SetStatus(ActivityStatusCode.Error);
                 AnswerException(connection, message, route, ex);
             }
             finally
@@ -185,10 +222,10 @@ namespace WildCat.Gateway
         /// request with an ErrorMsg.
         /// </summary>
         private async Task<MessageContext> CreateContextAsync(GatewayConnection connection, WildCatMessageBase message,
-            MessageRoute route)
+            MessageRoute route, DateTimeOffset receivedAtUtc)
         {
             if (route.Session == SessionRequirement.None)
-                return new MessageContext(connection, message, route, grains, logger, null, Guid.Empty, null);
+                return new MessageContext(connection, message, route, grains, logger, null, Guid.Empty, null, receivedAtUtc);
 
             var (ticket, session) = await CheckSessionAsync(connection, message, route.Session == SessionRequirement.Player);
             if (session == null)
@@ -199,7 +236,7 @@ namespace WildCat.Gateway
                 player = grains.GetGrain<IPlayer>(session.UserID);
                 PingHeartBeat(connection, player);
             }
-            return new MessageContext(connection, message, route, grains, logger, session, ticket, player);
+            return new MessageContext(connection, message, route, grains, logger, session, ticket, player, receivedAtUtc);
         }
 
         /// <summary>
@@ -308,6 +345,8 @@ namespace WildCat.Gateway
                     return;
                 }
                 var game = grains.GetGrain<IRelayServerGame>(matchId, session.GameKey.ToString(), null);
+                // The player connection stream carries WireCodec frames. Each gateway encodes
+                // the frame for its recipient's socket after reading from the stream.
                 await game.SendToAllBut(player, 0, RelayFrame.WithoutTicket(message));
             }
             catch (GameNotRunningException ex)
@@ -377,6 +416,8 @@ namespace WildCat.Gateway
         private static void SendFailure(GatewayConnection connection, WildCatMessageBase request, WildCatMsgType responseType,
             int errorCode, string errorMessage)
         {
+            if (Activity.Current is { } activity && activity.Source == Activities)
+                activity.SetTag("gateway.error_code", errorCode).SetStatus(ActivityStatusCode.Error);
             // A failed response carries no payload, so the payload type does not matter on the wire.
             connection.Send(WildCatMessageBase.CreateResponse(OptionalResponse<EmptyMessage>.CreateFailed(errorMessage, errorCode),
                 responseType, request));

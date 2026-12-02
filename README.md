@@ -8,15 +8,17 @@ compact binary protocol. It covers:
 - player accounts: device login, user name and password, and email with activation and password
   reset codes
 - friends with invitations and presence, and direct challenges between players
-- matchmaking per game mode with a time-based relaxation schedule, and relay matches: the server
-  tracks members and properties and forwards opaque messages between players; it never runs
-  the game simulation
+- matchmaking per game mode with a time-based relaxation schedule, and relay matches that
+  track members and properties and forward game messages between players
 - leaderboards, player inventory with items and packages, and per-player cloud data
 - server script events: C# snippets a developer attaches to named events, compiled with Roslyn
   and run on the server
 
-A client SDK for Unity 6.6, the UPM package `com.noopsoftworks.wildcat`, lives in
-`unity-sdk/Packages/` (see its [README](unity-sdk/Packages/com.noopsoftworks.wildcat/README.md)).
+Unity and Unreal clients can connect to the same match. The gateway chooses the wire format
+for each connection, so a game can roll out an SDK update while older clients still use the
+legacy endpoint. Game developers can add authenticated operations and subscribe to selected
+server state from either engine. The [Crafting sample](samples/Crafting/README.md) includes a
+game-owned host, an inventory grain and bindings generated from its contract.
 
 ## Why we are open sourcing WildCat
 
@@ -35,7 +37,7 @@ continue using it as we develop WildCat.
 
 Pre-release. The backend builds and runs, but the configuration, the wire protocol and the SDK
 may change in breaking ways. The [roadmap](docs/developer-experience-roadmap.md) describes the
-planned customization tools. The [backend notes](docs/legacy-backend-notes.md) track known
+customization milestones. The [backend notes](docs/legacy-backend-notes.md) track known
 issues; review the open issues before deploying a public server.
 
 The [admin API](docs/admin-api.md) runs under `/api/v1`, with OpenAPI at `/openapi/v1.json`.
@@ -49,6 +51,11 @@ The [developer panel](panel/README.md) provides a React interface for managing g
 | Keep local data between restarts | [Docker Compose with PostgreSQL](#b-docker-compose-with-postgresql) |
 | Deploy on a Linux server with HTTPS | [Server deployment guide](docs/server-deployment.md) |
 | Connect a Unity game | [SDK installation and quick start](unity-sdk/Packages/com.noopsoftworks.wildcat/README.md) |
+| Connect an Unreal game | [Install the Unreal runtime plugin](unreal-sdk/README.md) |
+| Add a typed game operation | [Compiled modules](docs/compiled-modules.md) and [command recovery](docs/command-recovery.md) |
+| Observe game state | [Replicated views](docs/replicated-views.md) |
+| Debug a local game module | [Local development](docs/local-development.md) |
+| Run a server-owned match | [Authoritative simulation and dedicated servers](docs/authoritative-simulation.md) |
 | Try matchmaking and relay with two clients | [Basic sample](unity-sdk/Packages/com.noopsoftworks.wildcat/Samples~/Basic/README.md) |
 
 ## Quick start
@@ -80,7 +87,7 @@ one developer and one game with placeholder keys:
 | developer "Dev" (developer@example.com) | `11111111-1111-1111-1111-111111111111` |
 | game "SampleGame" | `22222222-2222-2222-2222-222222222222` |
 
-Clients connect to `ws://localhost:5000/ws` and initialize a session with the developer key and
+New clients connect to `ws://localhost:5000/ws/v2` and initialize a session with the developer key and
 game key. In the Unity SDK that is `await client.ConnectAsync()` followed by
 `await client.Session.InitializeAsync(developerKey, gameKey)`; the SDK's Basic sample ships a
 settings asset with this URL and these keys. SMTP is not configured, so activation and password
@@ -120,7 +127,8 @@ everybody out.
 `compose.yaml` starts PostgreSQL 17 and the WildCat host. On its first start PostgreSQL creates the
 Orleans tables from [deploy/postgres](deploy/postgres/README.md), and the host keeps cluster
 membership, grain state and reminders there, so state survives restarts. Clients connect to
-`ws://localhost:5000/ws`; the database port is not published. `docker compose down -v` removes
+`ws://localhost:5000/ws/v2`. Older SDK releases can still connect at `/ws`. The database port is
+private to Compose. `docker compose down -v` removes
 the containers and the data.
 
 The container runs in the Production environment, which seeds nothing, so there is no developer
@@ -177,7 +185,7 @@ environment variable name joins the sections with `__`, so `WildCat:Orleans:Prov
 ```
 backend/                  the .NET solution (WildCat.sln)
   WildCat.Host/           the host: silo, gateway, configuration, Dockerfile
-  WildCat.Gateway/        WebSocket gateway library mapped at /ws (docs/gateway.md)
+  WildCat.Gateway/        WebSocket gateway for /ws/v2 and the legacy /ws endpoint
   WildCat.Grains/         grain implementations, email senders, script sandbox
   WildCat.Interfaces/     grain interfaces, state classes, shared helpers
   WildCat.Protocol/       binary wire protocol (netstandard2.1, shared with the Unity SDK)
@@ -185,6 +193,9 @@ backend/                  the .NET solution (WildCat.sln)
 unity-sdk/                Unity 6 project around the SDK
   Packages/com.noopsoftworks.wildcat/   the SDK as a UPM package (Runtime, Editor, Samples~)
   Tests/                  plain .NET tests of the SDK core against the real gateway
+unreal-sdk/               Unreal Engine runtime plugin
+contracts/                schema sources for gateway messages and sample game contracts
+samples/Crafting/         compiled game module, host and clients
 tools/                    sync-protocol.sh (.ps1): copies the protocol into the SDK;
                           unity-package-meta.sh: writes missing Unity .meta files
 deploy/postgres/          Orleans PostgreSQL scripts, run when the database is created

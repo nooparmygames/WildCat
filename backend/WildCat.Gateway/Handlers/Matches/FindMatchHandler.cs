@@ -2,7 +2,9 @@ using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.DependencyInjection;
 using Orleans;
+using WildCat.Gateway.Modules;
 using WildCat.Interfaces;
 using WildCat.Protocol;
 
@@ -26,7 +28,7 @@ namespace WildCat.Gateway
     /// Joining is part of FindMatch because the SDK has no separate join message; the legacy code
     /// did the same under a "make it not automatic" TODO.
     /// </remarks>
-    internal sealed class FindMatchHandler : RequestHandler<FindMatchRequest, FindMatchResponse>
+    internal sealed class FindMatchHandler(IServiceScopeFactory scopes) : RequestHandler<FindMatchRequest, FindMatchResponse>
     {
         public const uint MaxWaitSeconds = 20;
         public const string MatchNotFound = "Match not found";
@@ -50,6 +52,16 @@ namespace WildCat.Gateway
             FoundRelayMatchResult found;
             try
             {
+                await using var scope = scopes.CreateAsyncScope();
+                var candidate = new MatchmakingCandidate(context.Session.DeveloperKey, context.Session.GameKey,
+                    context.Session.UserID, request.matchType, request.skill);
+                foreach (var policy in scope.ServiceProvider.GetServices<IMatchmakingEligibilityPolicy>())
+                {
+                    canceled.Token.ThrowIfCancellationRequested();
+                    if (!await policy.IsEligibleAsync(candidate, canceled.Token))
+                        throw new RequestFailedException(GatewayErrors.Refused, MatchNotFound);
+                }
+                canceled.Token.ThrowIfCancellationRequested();
                 found = await matchMaker.FindMatch(context.Player, request.skill,
                     Math.Min(request.waitTime, MaxWaitSeconds), login.LoginTicket, canceled.Token);
             }

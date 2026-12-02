@@ -9,7 +9,18 @@ combining them. Provide useful defaults and clear extension points while letting
 choose the implementation that fits their game. Prioritize compiled C# extensions over runtime
 scripting.
 
-The following milestones continue the completed migration roadmap, in implementation order.
+The following milestones continue the migration roadmap, in implementation order.
+Start with the [Crafting sample](../samples/Crafting/README.md) to follow a game operation
+from an engine client to a grain and back to a subscribed inventory view.
+
+| Milestone | Implementation |
+|---|---|
+| 10. Wire contracts | [Schema format and SDK generation](schema-protocol.md) |
+| 11. Game modules | [Compiled operations, policies and generated RPCs](compiled-modules.md) |
+| 12. Subscriptions | [Typed replicated views and room membership](replicated-views.md) |
+| 13. Local development | [Start the host, inspect an entity and replay a command](local-development.md) |
+| 14. Command recovery | [State ownership, receipts and checkpoints](command-recovery.md) |
+| 15. Simulation | [Authoritative matches and dedicated hosting](authoritative-simulation.md) |
 
 ## 10. Add multilingual serialization and contract support
 
@@ -51,9 +62,9 @@ WildCat remains responsible for RPC routing, identity, request lifetime and subs
 - Emit inspectable source with useful build diagnostics. Developers should be able to step
   through a generated call and put a breakpoint in their own feature implementation.
 
-A typical project has shared contracts, a server module and a Unity client. A crafting
-operation would become a typed `client.Crafting.CraftAsync(request)` call, while its inventory
-rules and persistence remain ordinary C# code in the game project. The call above illustrates the planned API.
+A typical project has shared contracts, a server module and an engine client. In the Crafting
+sample, Unity calls `await crafting.CraftAsync(request, commandId)`. The generated client
+encodes the request, and the game project owns the inventory rules and persistence.
 
 ## 12. Add typed state subscriptions and replicated views
 

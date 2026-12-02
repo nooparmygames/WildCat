@@ -1,0 +1,14 @@
+{
+  "profiles": {
+    "Crafting": {
+      "commandName": "Project",
+      "applicationUrl": "http://127.0.0.1:5020",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "WildCat__Orleans__Provider": "Memory",
+        "WildCat__Orleans__SiloPort": "11120",
+        "WildCat__Orleans__GatewayPort": "30020"
+      }
+    }
+  }
+}

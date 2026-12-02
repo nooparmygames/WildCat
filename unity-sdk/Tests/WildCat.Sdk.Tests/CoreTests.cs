@@ -689,7 +689,8 @@ namespace WildCat.Sdk.Tests
             var options = new WildCatClientOptions();
             using var client = new WildCatClient(options);
             options.ServerUri = new Uri("wss://elsewhere.example.com/ws");
-            Assert.Equal(new Uri("ws://localhost:5000/ws"), client.Connection.ServerUri);
+            Assert.Equal(new Uri("ws://localhost:5000/ws/v2"), client.Connection.ServerUri);
+            Assert.True(client.Connection.UsesSchemaProtocol);
         }
 
         [Fact]

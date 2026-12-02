@@ -1,0 +1,16 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "WildCat Crafting (local)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "Prepare WildCat Crafting",
+      "program": "${workspaceFolder}/samples/Crafting/Host/bin/Debug/net10.0/Crafting.Host.dll",
+      "cwd": "${workspaceFolder}/samples/Crafting/Host",
+      "console": "integratedTerminal",
+      "launchSettingsProfile": "Crafting",
+      "launchSettingsFilePath": "${workspaceFolder}/samples/Crafting/Host/Properties/launchSettings.json"
+    }
+  ]
+}

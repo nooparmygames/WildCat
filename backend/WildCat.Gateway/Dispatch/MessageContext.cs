@@ -1,5 +1,6 @@
 using System;
 using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Orleans;
 using WildCat.Interfaces;
@@ -15,7 +16,8 @@ namespace WildCat.Gateway
     public sealed class MessageContext
     {
         internal MessageContext(GatewayConnection connection, WildCatMessageBase request, MessageRoute route,
-            IClusterClient grains, ILogger logger, SessionGameInfo session, Guid ticket, IPlayer player)
+            IClusterClient grains, ILogger logger, SessionGameInfo session, Guid ticket, IPlayer player,
+            DateTimeOffset receivedAtUtc)
         {
             Connection = connection;
             Request = request;
@@ -25,6 +27,7 @@ namespace WildCat.Gateway
             Session = session;
             Ticket = ticket;
             Player = player;
+            ReceivedAtUtc = receivedAtUtc;
         }
 
         /// <summary>The connection the request came on; use it to send other frames or read the login.</summary>
@@ -32,6 +35,9 @@ namespace WildCat.Gateway
 
         /// <summary>The decoded request frame.</summary>
         public WildCatMessageBase Request { get; }
+
+        /// <summary>When the complete request reached the dispatcher, before decoding or waiting for a slot.</summary>
+        public DateTimeOffset ReceivedAtUtc { get; }
 
         public MessageRoute Route { get; }
 
@@ -70,6 +76,32 @@ namespace WildCat.Gateway
         public T ReadPayload<T>() where T : MessageBase, new()
         {
             return Request.GetPayload<T>();
+        }
+
+        internal GatewayConnection.LoginState GetMatchingPlayerLogin()
+        {
+            var login = Connection.Login;
+            return login != null && login.Player.Equals(Player) && login.GameKey == Session.GameKey
+                ? login : null;
+        }
+
+        internal async Task<bool> IsPlayerSessionCurrentAsync(GatewayConnection.LoginState login)
+        {
+            if (Connection.Login != login)
+                return false;
+
+            SessionGameInfo current;
+            try
+            {
+                current = await Grains.GetGrain<ISession>(Ticket).TouchAndGetInfo();
+            }
+            catch (Exception ex) when (ex is SessionNotInitializedException or SessionExpiredException)
+            {
+                return false;
+            }
+
+            return current.DeveloperKey == Session.DeveloperKey && current.GameKey == Session.GameKey &&
+                current.UserID == Session.UserID && await login.Player.IsLoginCurrent(login.LoginTicket);
         }
 
         /// <summary>Answers with a successful OptionalResponse on the route's response type.</summary>

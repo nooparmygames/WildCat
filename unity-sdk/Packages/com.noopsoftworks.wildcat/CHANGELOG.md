@@ -2,8 +2,11 @@
 
 Before 1.0.0, minor versions may break the API.
 
-## Unreleased
+## [0.2.0] - 2026-12-02
 
+- Default to the schema-based `/ws/v2` gateway. Existing `/ws` URLs keep using the legacy
+  format. Set `WireFormat` explicitly for custom gateway or proxy paths.
+- Add compiled module calls and typed view subscriptions to the Unity client.
 - Target Unity 6.6; the development project selects 6000.6.5f1.
 - Run Web connection timeouts, heartbeats and reconnection on a frame-driven scheduler.
   Browser clients preserve Unity's synchronization context and wake their writer without

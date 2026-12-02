@@ -1,0 +1,19 @@
+{
+  "namespace": "WildCat.Examples.Crafting",
+  "operations": [
+    {
+      "id": "crafting.craft.v1",
+      "group": "Crafting",
+      "name": "Craft",
+      "request": "CraftRequest",
+      "response": "CraftResponse"
+    }
+  ],
+  "views": [
+    {
+      "id": 100,
+      "name": "Inventory",
+      "snapshot": "InventorySnapshot"
+    }
+  ]
+}
