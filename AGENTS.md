@@ -242,41 +242,41 @@ Read `docs/legacy-backend-notes.md` for the full picture. The short version:
 
 ## Roadmap
 
-1. (Done) Port to Orleans 10 on .NET 10: packages, serialization attributes, hosting with a co-hosted
+1. [x] Port to Orleans 10 on .NET 10: packages, serialization attributes, hosting with a co-hosted
    gateway, memory streams or broadcast channels instead of SMS, `RegisterGrainTimer`,
    reminders package, tests on `InProcessTestCluster`. Keep behavior identical in this step.
-2. (Done) Remove PlayFab, CafeBazaar, billing, dead subsystems and card-game leftovers listed in
+2. [x] Remove PlayFab, CafeBazaar, billing, dead subsystems and card-game leftovers listed in
    `docs/legacy-backend-notes.md` and `docs/unity-sdk-notes.md`.
-3. (Done) Rename to WildCat.
-4. (Done) Security fixes before any public deployment: ticket leaked in relayed frames,
+3. [x] Rename to WildCat.
+4. [x] Security fixes before any public deployment: ticket leaked in relayed frames,
    client-controlled inventory grants and scores, missing developer-secret checks,
    unauthenticated environment creation, client-side MD5 replaced by a server-side
    password hash. Fix the gateway disconnect cleanup and persist Session.
-5. (Done) PostgreSQL providers, configuration model, Docker Compose, README quick start.
-6. (Done) Split the gateway into transport, dispatcher and per-feature handlers; pin message ids;
+5. [x] PostgreSQL providers, configuration model, Docker Compose, README quick start.
+6. [x] Split the gateway into transport, dispatcher and per-feature handlers; pin message ids;
    single protocol source shared with the SDK.
-7. (Done) Admin REST API and the React panel.
-8. (Done) Unity SDK rewrite as a UPM package for Unity 6 (asmdef, no UNet types, thread-safe
+7. [x] Admin REST API and the React panel.
+8. [x] Unity SDK rewrite as a UPM package for Unity 6 (asmdef, no UNet types, thread-safe
    transport, reconnection, Task-based results, sample scene).
-9. (Done) Script sandbox hardening. CI.
+9. [x] Script sandbox hardening. CI.
 
 The next phase makes backend customization feel as natural and inspectable as working in a
 game engine. See [the customization and developer experience roadmap](docs/developer-experience-roadmap.md)
 for scope and implementation order. Compiled C# modules, grains and
 sets of grains are the primary extension model; runtime scripting is not a current priority.
 
-10. (Implemented) The [schema endpoint](docs/schema-protocol.md) at `/ws/v2` serves
+10. [x] The [schema endpoint](docs/schema-protocol.md) at `/ws/v2` serves
     the Unity and Unreal SDKs. Keep `/ws` available for existing clients.
-11. (Implemented) [Compiled modules](docs/compiled-modules.md) register operations and
+11. [x] [Compiled modules](docs/compiled-modules.md) register operations and
     policies in the game host. Generate typed C# and C++ calls from the module contract.
-12. (Implemented) [Replicated views](docs/replicated-views.md) expose authorized projections
+12. [x] [Replicated views](docs/replicated-views.md) expose authorized projections
     using an epoch and revision. An optional room helper owns membership and action rules.
-13. (Implemented) [Local development](docs/local-development.md) includes a launch command,
+13. [x] [Local development](docs/local-development.md) includes a launch command,
     IDE profile, inspector, tracing and command replay. Modules declare the state and replay
     inputs they expose to the local developer.
-14. (Implemented) [Durable commands](docs/command-recovery.md) store receipts with owner
+14. [x] [Durable commands](docs/command-recovery.md) store receipts with owner
     state and checkpoint operations that span owners.
-15. (Implemented) [Simulation hosting](docs/authoritative-simulation.md) admits matched
+15. [x] [Simulation hosting](docs/authoritative-simulation.md) admits matched
     players and records results. The local dedicated sample runs the match in a child process.
 
 When changing v2, edit `contracts/wire/WildCatWire.schema`, run `python tools/generate-wire.py`

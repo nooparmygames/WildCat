@@ -9,18 +9,22 @@ combining them. Provide useful defaults and clear extension points while letting
 choose the implementation that fits their game. Prioritize compiled C# extensions over runtime
 scripting.
 
-The following milestones continue the migration roadmap, in implementation order.
+These milestones continue the [migration roadmap](../AGENTS.md#roadmap).
 Start with the [Crafting sample](../samples/Crafting/README.md) to follow a game operation
 from an engine client to a grain and back to a subscribed inventory view.
 
-| Milestone | Implementation |
-|---|---|
-| 10. Wire contracts | [Schema format and SDK generation](schema-protocol.md) |
-| 11. Game modules | [Compiled operations, policies and generated RPCs](compiled-modules.md) |
-| 12. Subscriptions | [Typed replicated views and room membership](replicated-views.md) |
-| 13. Local development | [Start the host, inspect an entity and replay a command](local-development.md) |
-| 14. Command recovery | [State ownership, receipts and checkpoints](command-recovery.md) |
-| 15. Simulation | [Authoritative matches and dedicated hosting](authoritative-simulation.md) |
+## Milestone checklist
+
+- [x] 10. Wire contracts. [Schema format and SDK generation](schema-protocol.md)
+- [x] 11. Game modules. [Compiled operations, policies and generated RPCs](compiled-modules.md)
+- [x] 12. Subscriptions. [Typed replicated views and room membership](replicated-views.md)
+- [x] 13. Local development. [Start the host, inspect an entity and replay a command](local-development.md)
+- [x] 14. Command recovery. [State ownership, receipts and checkpoints](command-recovery.md)
+- [x] 15. Simulation. [Authoritative matches and dedicated hosting](authoritative-simulation.md)
+
+## Future work
+
+- [ ] Kubernetes deployment. The [current deployment guide](server-deployment.md) uses Docker Compose.
 
 ## 10. Add multilingual serialization and contract support
 
