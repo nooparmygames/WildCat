@@ -323,6 +323,16 @@ rules. The [backend notes](docs/legacy-backend-notes.md) retain the grain invent
 issues. [SDK notes](docs/unity-sdk-notes.md) and the
 [legacy panel survey](docs/legacy-admin-panel.md) provide implementation and migration history.
 
+## About
+
+We're NoOpArmy, a small game studio. We take pride in building dependable game systems and
+using them to create worlds that invite players to experiment. Our next game is a sandbox
+title coming to Steam.
+
+We also build game AI tools for Unity and Unreal Engine, including utility AI and influence maps.
+Browse our tools on [Fab](https://marketing.nooparmygames.com/go/wildcat-readme-fab) and the
+[Unity Asset Store](https://marketing.nooparmygames.com/go/wildcat-readme-unity-asset-store).
+
 ## License
 
 MIT, see [LICENSE](LICENSE). Copyright (c) 2026 NoOpArmy Softworks. The scripts in
