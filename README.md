@@ -1,32 +1,57 @@
 # WildCat
 
-WildCat is a backend for online games built on Microsoft Orleans (virtual actors) and .NET 10.
-One host process runs the Orleans silo and a WebSocket gateway that game clients talk to over a
-compact binary protocol. It covers:
+WildCat is an open-source, self-hosted backend for Unity and Unreal Engine games. Add a
+leaderboard to a solo game, or use it for the accounts, matchmaking and persistent player
+data behind an online multiplayer game.
 
-- sessions scoped to a developer (publisher) and one of their games
-- player accounts: device login, user name and password, and email with activation and password
-  reset codes
-- friends with invitations and presence, and direct challenges between players
-- matchmaking per game mode with a time-based relaxation schedule, and relay matches that
-  track members and properties and forward game messages between players
-- leaderboards, player inventory with items and packages, and per-player cloud data
-- server script events: C# snippets a developer attaches to named events, compiled with Roslyn
-  and run on the server
+## What you can build
 
-Unity and Unreal clients can play in the same match. Both connect to `/ws/v2`. Unity uses C#
-bindings and Unreal uses C++ bindings generated from the same contract. Older clients can
-still join through `/ws`. [Schema protocol](docs/schema-protocol.md).
+| Game | Where WildCat helps |
+|---|---|
+| Competitive games | Queue players by game mode, admit matched players to your dedicated server and record match results for rankings or rewards. |
+| Co-op and party games | Let friends invite each other, form a room, share a roster and relay gameplay messages. Unity and Unreal clients can play in the same match. |
+| Turn-based games | Run turn rules on the server, show each player the state they're allowed to see and use the same command ID when retrying a turn after a lost reply. |
+| Crafting games and RPGs | Keep inventories and item grants on the server, implement recipes and progression in C#, and show players their latest inventory. |
+| Solo games with online features | Add player accounts, cloud saves for small values such as settings or progress flags, and online leaderboards. |
 
-To add game rules, register a compiled C# module in your own host. In the Crafting sample,
-both engines can send a craft command and read the player's inventory view. The server saves
-the inventory and command receipt together, so retrying the same command after a lost reply
-costs ore only once. During local development you can inspect the inventory, trace the call
-and replay it against its recorded starting state. [Walk through Crafting](samples/Crafting/README.md).
+## Features
 
-Games that run their own simulation can use WildCat to admit matched players and record the
-result. The [local dedicated server example](samples/LocalDedicated/README.md) starts a worker
-process for a match and releases it once it has delivered the result.
+- Player sessions scoped to a developer and game, with device, username/password or email
+  sign-in. Email accounts support activation and password resets.
+- Friends, presence, invitations and direct challenges. Matchmaking rules are configurable
+  per game mode, and matches track members and properties and relay game messages.
+- Leaderboards, inventories, item packages and per-player cloud data.
+- [Compiled C# game modules](docs/compiled-modules.md) with generated C# and C++ calls, plus
+  [replicated views](docs/replicated-views.md) for authorized snapshots of server-owned state.
+  Server script events are also supported.
+- [Durable commands](docs/command-recovery.md) that let a game recover the result of a
+  committed operation without applying it twice. The [Crafting sample](samples/Crafting/README.md)
+  uses this to make sure a retried craft spends ore only once.
+- [Authoritative matches and dedicated servers](docs/authoritative-simulation.md) with player
+  admission and result recording. The game supplies the simulation rules and can run them
+  in a separate worker, as shown in the [dedicated server sample](samples/LocalDedicated/README.md).
+- [Local development tools](docs/local-development.md) to launch a sample host, inspect
+  game state, trace requests and replay recorded commands.
+- A [web admin panel](panel/README.md) and [REST API](docs/admin-api.md) for managing games,
+  matchmaking modes, leaderboards and item definitions.
+  The API runs at `/api/v1` and serves OpenAPI at `/openapi/v1.json`.
+
+The host runs on .NET 10 and Microsoft Orleans. The Unity and Unreal SDKs connect over WebSocket,
+and PostgreSQL stores persistent game data. Use [Docker Compose](#b-docker-compose-with-postgresql)
+to run the host and database together.
+
+## Compatibility and roadmap
+
+We will keep the public SDK APIs, deployed wire endpoints, admin API and documented server
+configuration backward compatible. The Unity and Unreal SDKs use the
+[schema endpoint](docs/schema-protocol.md) at `/ws/v2`, and older clients can keep using `/ws`.
+Use an SDK built for the schema your host serves on `/ws/v2`. A future wire format that needs a
+different schema fingerprint will get its own endpoint so shipped clients can keep connecting.
+
+The [developer experience roadmap](docs/developer-experience-roadmap.md) is implemented through
+dedicated simulation. It covers typed engine SDK calls, game modules, replicated views, local
+debugging, command recovery and match hosting. The dedicated server sample uses a local worker.
+For a cloud fleet, connect your provider through the hosting adapter.
 
 ## Why we are open sourcing WildCat
 
@@ -40,17 +65,6 @@ game logic feel as natural as extending a game engine.
 
 We used AI to help clean up the original code and develop recent features, and we plan to
 continue using it as we develop WildCat.
-
-## Status
-
-Pre-release. The backend builds and runs, but the configuration, the wire protocol and the SDK
-may change in breaking ways. Milestones 10 through 15 are implemented. See the
-[development roadmap](docs/developer-experience-roadmap.md) for the implementation guides.
-The [backend notes](docs/legacy-backend-notes.md) track known
-issues; review the open issues before deploying a public server.
-
-The [admin API](docs/admin-api.md) runs under `/api/v1`, with OpenAPI at `/openapi/v1.json`.
-The [developer panel](panel/README.md) provides a React interface for managing games and content.
 
 ## Getting started
 

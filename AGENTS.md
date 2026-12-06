@@ -281,6 +281,8 @@ sets of grains are the primary extension model; runtime scripting is not a curre
 
 When changing v2, edit `contracts/wire/WildCatWire.schema`, run `python tools/generate-wire.py`
 with the pinned compiler, then sync the Unity package. CI verifies the checked-in bindings.
+Follow the [compatibility policy](README.md#compatibility-and-roadmap) when changing public SDK
+APIs, wire formats, admin endpoints or documented server configuration.
 
 ## Working rules for this repo
 

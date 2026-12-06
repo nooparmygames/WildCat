@@ -6,7 +6,8 @@ relay matches, leaderboards, inventory, cloud data and server script events, ove
 Request/response operations return Tasks. The connection handles request timeouts, heartbeats
 and automatic reconnection with session resume.
 
-Version 0.2.0 is a pre-release for Unity 6.6. The API may change before 1.0.
+Version 0.2.0 targets Unity 6.6. Future SDK updates follow the
+[WildCat compatibility policy](https://github.com/nooparmygames/WildCat#compatibility-and-roadmap).
 See [platform support](Documentation~/index.md#platform-support) for WebGL and mobile limits.
 
 ## Install

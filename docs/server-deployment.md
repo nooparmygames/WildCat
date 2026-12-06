@@ -2,8 +2,8 @@
 
 This guide runs one WildCat host and PostgreSQL on a Linux server using Docker Compose.
 Caddy runs on the same machine and provides HTTPS for the panel and WebSocket gateway.
-WildCat is a pre-release; review the open issues in the [backend notes](legacy-backend-notes.md)
-before using it for a live game.
+Review the known issues in the [backend notes](legacy-backend-notes.md) before deploying
+for a live game.
 
 ## Prepare the server
 
