@@ -314,7 +314,7 @@ the score event.
 ## Documentation
 
 Read the [WildCat documentation](https://nooparmygames.github.io/WildCat/) for the searchable
-manual, or open the Markdown guides below on GitHub. The running host generates its OpenAPI
+manual, or jump to a guide from the table below. The running host generates its OpenAPI
 document at `/openapi/v1.json`.
 
 To preview documentation changes locally, run these commands from the repository root with
@@ -331,18 +331,18 @@ site through GitHub Pages. See the [first published build on gh-pages](https://g
 
 | Guide | Covers |
 |---|---|
-| [Server deployment](docs/server-deployment.md) | Linux setup, HTTPS, panel hosting, accounts, backups and updates |
-| [Unity SDK quick start](unity-sdk/Packages/com.noopsoftworks.wildcat/README.md) | Installation, first client script and migration from the old SDK |
-| [Unity SDK manual](unity-sdk/Packages/com.noopsoftworks.wildcat/Documentation~/index.md) | Feature APIs, threading, reconnection, options and platform limits |
-| [Basic sample](unity-sdk/Packages/com.noopsoftworks.wildcat/Samples~/Basic/README.md) | Running two clients and using the sample features |
-| [Admin API](docs/admin-api.md) | Authentication, configuration and endpoints |
-| [Developer panel](panel/README.md) | Local development, deployment and translations |
-| [Schema protocol](docs/schema-protocol.md) | The current endpoint, C# and C++ bindings, compatibility and generation |
-| [Legacy wire protocol](docs/wire-protocol.md) | Framing, encodings and message IDs for clients on `/ws` |
-| [Unreal SDK](unreal-sdk/README.md) | Session login, typed calls, inventory views and match relay |
-| [Gateway](docs/gateway.md) | Request handling and adding a handler |
-| [PostgreSQL setup](deploy/postgres/README.md) | Schema scripts and database initialization |
-| [Roadmap](docs/developer-experience-roadmap.md) | Game development milestones and implementation guides |
+| [Server deployment](https://nooparmygames.github.io/WildCat/docs/server-deployment.html) | Linux setup, HTTPS, panel hosting, accounts, backups and updates |
+| [Unity SDK quick start](https://nooparmygames.github.io/WildCat/unity-sdk/Packages/com.noopsoftworks.wildcat/README.html) | Installation, first client script and migration from the old SDK |
+| [Unity SDK manual](https://nooparmygames.github.io/WildCat/unity-sdk/Packages/com.noopsoftworks.wildcat/Documentation~/index.html) | Feature APIs, threading, reconnection, options and platform limits |
+| [Basic sample](https://nooparmygames.github.io/WildCat/unity-sdk/Packages/com.noopsoftworks.wildcat/Samples~/Basic/README.html) | Running two clients and using the sample features |
+| [Admin API](https://nooparmygames.github.io/WildCat/docs/admin-api.html) | Authentication, configuration and endpoints |
+| [Developer panel](https://nooparmygames.github.io/WildCat/panel/README.html) | Local development, deployment and translations |
+| [Schema protocol](https://nooparmygames.github.io/WildCat/docs/schema-protocol.html) | The current endpoint, C# and C++ bindings, compatibility and generation |
+| [Legacy wire protocol](https://nooparmygames.github.io/WildCat/docs/wire-protocol.html) | Framing, encodings and message IDs for clients on `/ws` |
+| [Unreal SDK](https://nooparmygames.github.io/WildCat/unreal-sdk/README.html) | Session login, typed calls, inventory views and match relay |
+| [Gateway](https://nooparmygames.github.io/WildCat/docs/gateway.html) | Request handling and adding a handler |
+| [PostgreSQL setup](https://nooparmygames.github.io/WildCat/deploy/postgres/README.html) | Schema scripts and database initialization |
+| [Roadmap](https://nooparmygames.github.io/WildCat/docs/developer-experience-roadmap.html) | Game development milestones and implementation guides |
 
 For repository work, read [AGENTS.md](https://github.com/nooparmygames/WildCat/blob/master/AGENTS.md) for architecture decisions and contribution
 rules. The [backend notes](docs/legacy-backend-notes.md) retain the grain inventory and known
