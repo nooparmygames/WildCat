@@ -4,7 +4,7 @@ This inventory records the backend imported from Apadana on 2026-09-30 and the c
 through the migration. The grain and flow descriptions include those changes; the numbered
 bug list retains both open issues and resolved entries so existing references remain useful.
 
-Use [AGENTS.md](../AGENTS.md) for the current architecture and working rules,
+Use [AGENTS.md](https://github.com/nooparmygames/WildCat/blob/master/AGENTS.md) for the current architecture and working rules,
 [the gateway guide](gateway.md) for handlers, and [the protocol reference](wire-protocol.md)
 for messages. File paths below are relative to `backend/`. Historical line numbers refer to
 the imported files, and the project table includes their former names.

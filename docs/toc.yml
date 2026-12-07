@@ -1,0 +1,54 @@
+- name: Get started
+  items:
+    - name: Quick start
+      href: ../README.md#quick-start
+    - name: Server deployment
+      href: server-deployment.md
+    - name: PostgreSQL setup
+      href: ../deploy/postgres/README.md
+- name: Engine clients
+  items:
+    - name: Unity SDK quick start
+      href: ../unity-sdk/Packages/com.noopsoftworks.wildcat/README.md
+    - name: Unity SDK manual
+      href: ../unity-sdk/Packages/com.noopsoftworks.wildcat/Documentation~/index.md
+    - name: Unity SDK changelog
+      href: ../unity-sdk/Packages/com.noopsoftworks.wildcat/CHANGELOG.md
+    - name: Unreal Engine plugin
+      href: ../unreal-sdk/README.md
+- name: Game modules
+  items:
+    - name: Compiled modules
+      href: compiled-modules.md
+    - name: Replicated views
+      href: replicated-views.md
+    - name: Command recovery
+      href: command-recovery.md
+    - name: Local development
+      href: local-development.md
+    - name: Authoritative simulation
+      href: authoritative-simulation.md
+- name: Samples
+  items:
+    - name: Unity Basic sample
+      href: ../unity-sdk/Packages/com.noopsoftworks.wildcat/Samples~/Basic/README.md
+    - name: Crafting
+      href: ../samples/Crafting/README.md
+    - name: Unreal Forge demo
+      href: ../samples/Crafting/Unreal/ForgeDemo/README.md
+    - name: Local dedicated server
+      href: ../samples/LocalDedicated/README.md
+- name: Reference
+  items:
+    - name: Admin REST API
+      href: admin-api.md
+    - name: Developer panel
+      href: ../panel/README.md
+    - name: Schema protocol
+      href: schema-protocol.md
+    - name: Legacy wire protocol
+      href: wire-protocol.md
+    - name: WebSocket gateway
+      href: gateway.md
+    - name: Developer experience roadmap
+      href: developer-experience-roadmap.md

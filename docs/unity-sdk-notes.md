@@ -110,9 +110,9 @@ host. It covers both a direct client and `WildCatBehaviour`; the SDK project REA
 how to build and run it. Mobile IL2CPP players and non-Chromium browser behavior still need
 target-device testing. The Basic sample README continues to describe its separate scene setup.
 
-See [the verification record](project-memory/verification-2026-10-02.md) for the exact checks,
+See [the verification record](https://github.com/nooparmygames/WildCat/blob/master/docs/project-memory/verification-2026-10-02.md) for the exact checks,
 artifacts and remaining limitations.
-The [2026-10-28 record](project-memory/verification-2026-10-28.md) covers the Unity 6.6 upgrade
+The [2026-10-28 record](https://github.com/nooparmygames/WildCat/blob/master/docs/project-memory/verification-2026-10-28.md) covers the Unity 6.6 upgrade
 and browser runtime checks.
 
 ## The old SDK and what became of it

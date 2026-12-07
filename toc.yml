@@ -1,0 +1,5 @@
+- name: Guides
+  href: docs/
+  topicHref: README.md
+- name: Source on GitHub
+  href: https://github.com/nooparmygames/WildCat

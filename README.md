@@ -269,7 +269,7 @@ The same database serves the host from source: set `WildCat__Orleans__Provider=P
 
 ## Continuous integration
 
-GitHub Actions runs [.github/workflows/ci.yml](.github/workflows/ci.yml) on every push and pull
+GitHub Actions runs [.github/workflows/ci.yml](https://github.com/nooparmygames/WildCat/blob/master/.github/workflows/ci.yml) on every push and pull
 request. A newer push to the same branch or pull request cancels the run still going for the
 older one. The jobs:
 
@@ -313,9 +313,21 @@ the score event.
 
 ## Documentation
 
-The guides are Markdown files in this repository. Read them on GitHub or in your editor's
-Markdown preview; no documentation build is required. There is no DocFX site or DocFX build
-command yet. The running host generates the admin API reference at `/openapi/v1.json`.
+Read the [WildCat documentation](https://nooparmygames.github.io/WildCat/) for the searchable
+manual, or open the Markdown guides below on GitHub. The running host generates its OpenAPI
+document at `/openapi/v1.json`.
+
+To preview documentation changes locally, run these commands from the repository root with
+the .NET 10 SDK:
+
+```bash
+dotnet tool restore
+dotnet docfx build --warningsAsErrors --serve
+```
+
+Open the URL printed by DocFX. The Documentation workflow checks the site on pull requests
+to `master`. Pushes to `master` also update the generated `gh-pages` branch and deploy the
+site through GitHub Pages.
 
 | Guide | Covers |
 |---|---|
@@ -332,7 +344,7 @@ command yet. The running host generates the admin API reference at `/openapi/v1.
 | [PostgreSQL setup](deploy/postgres/README.md) | Schema scripts and database initialization |
 | [Roadmap](docs/developer-experience-roadmap.md) | Game development milestones and implementation guides |
 
-For repository work, read [AGENTS.md](AGENTS.md) for architecture decisions and contribution
+For repository work, read [AGENTS.md](https://github.com/nooparmygames/WildCat/blob/master/AGENTS.md) for architecture decisions and contribution
 rules. The [backend notes](docs/legacy-backend-notes.md) retain the grain inventory and known
 issues. [SDK notes](docs/unity-sdk-notes.md) and the
 [legacy panel survey](docs/legacy-admin-panel.md) provide implementation and migration history.
@@ -349,5 +361,5 @@ Browse our tools on [Fab](https://marketing.nooparmygames.com/go/wildcat-readme-
 
 ## License
 
-MIT, see [LICENSE](LICENSE). Copyright (c) 2026 NoOpArmy Softworks. The scripts in
+MIT, see [LICENSE](https://github.com/nooparmygames/WildCat/blob/master/LICENSE). Copyright (c) 2026 NoOpArmy Softworks. The scripts in
 `deploy/postgres` come from Orleans and are MIT licensed, Copyright (c) .NET Foundation.

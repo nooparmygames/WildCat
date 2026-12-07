@@ -9,6 +9,14 @@ These files preserve project context for agents that can read this checkout. The
 import into account-wide ChatGPT saved memory. Keep durable project facts here, with dates and
 supporting files, and keep temporary command output in the conversation.
 
+## DocFX documentation site on 2026-12-07
+
+The [public manual](https://nooparmygames.github.io/WildCat/) uses the DocFX modern
+template and builds from the existing Markdown guides, SDK docs and sample READMEs.
+The [Documentation workflow](../../.github/workflows/docs.yml) validates pull requests.
+On pushes to `master` it commits the rendered site to `gh-pages` and deploys the same
+files through GitHub Pages. The README has the local preview command.
+
 ## Playable Unreal sample on 2026-12-02
 
 The [Forge demo](../../samples/Crafting/Unreal/ForgeDemo/README.md) adds a playable UE 5.9

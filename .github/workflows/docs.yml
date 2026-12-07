@@ -1,0 +1,84 @@
+name: Documentation
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: documentation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build the DocFX site
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet tool restore
+      - run: dotnet docfx build --warningsAsErrors
+      - uses: actions/upload-artifact@v7
+        if: github.ref == 'refs/heads/master'
+        with:
+          name: docfx-site
+          path: _site/
+          if-no-files-found: error
+
+  publish:
+    name: Update gh-pages and deploy
+    if: github.ref == 'refs/heads/master'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: docfx-site
+          path: ${{ runner.temp }}/docfx-site
+      - name: Push the generated site to gh-pages
+        env:
+          SITE_DIR: ${{ runner.temp }}/docfx-site
+        run: |
+          test -s "$SITE_DIR/index.html"
+          touch "$SITE_DIR/.nojekyll"
+          docs_head=$(git ls-remote --heads origin refs/heads/gh-pages)
+          if [[ -n "$docs_head" ]]; then
+            git fetch --depth=1 origin refs/heads/gh-pages
+            git switch --detach FETCH_HEAD
+            git rm -r --ignore-unmatch .
+          else
+            git switch --orphan gh-pages
+          fi
+          cp -a "$SITE_DIR/." .
+          git add --all --force
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "Build documentation from $GITHUB_SHA"
+            git push origin HEAD:refs/heads/gh-pages
+          fi
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ runner.temp }}/docfx-site
+      - uses: actions/deploy-pages@v5
+        id: deployment

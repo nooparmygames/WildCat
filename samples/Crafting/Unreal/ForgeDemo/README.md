@@ -28,11 +28,11 @@ $project = (Resolve-Path 'samples/Crafting/Unreal/ForgeDemo/ForgeDemo.uproject')
 & "$engine/Engine/Binaries/Win64/UnrealEditor.exe" $project -game -windowed -ResX=1000 -ResY=650
 ```
 
-You can also open [ForgeDemo.uproject](ForgeDemo.uproject) and press Play. The prepare script
-copies the repository's [Unreal plugin](../../../../unreal-sdk) into the project's ignored
+You can also open [ForgeDemo.uproject](https://github.com/nooparmygames/WildCat/blob/master/samples/Crafting/Unreal/ForgeDemo/ForgeDemo.uproject) and press Play. The prepare script
+copies the repository's [Unreal plugin](https://github.com/nooparmygames/WildCat/tree/master/unreal-sdk) into the project's ignored
 `Plugins/WildCat` folder. If you switch SDK revisions, close the editor, remove that local
 plugin copy, and run the script again. The game module includes the sample's checked-in
-[generated C++ headers](../../Generated/Unreal) directly.
+[generated C++ headers](https://github.com/nooparmygames/WildCat/tree/master/samples/Crafting/Generated/Unreal) directly.
 
 ## How a round works
 

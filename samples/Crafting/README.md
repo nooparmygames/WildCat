@@ -38,17 +38,17 @@ a breakpoint in a request, inspect the stored inventory and replay a captured cr
 
 ## Follow a craft request
 
-[Crafting.schema](../../contracts/crafting/Crafting.schema) defines the payloads.
-[operations.json](../../contracts/crafting/operations.json) names the operation and view. WildCat's
-generator creates C# and C++ types, serializers and bindings in [Generated](Generated).
+[Crafting.schema](https://github.com/nooparmygames/WildCat/blob/master/contracts/crafting/Crafting.schema) defines the payloads.
+[operations.json](https://github.com/nooparmygames/WildCat/blob/master/contracts/crafting/operations.json) names the operation and view. WildCat's
+generator creates C# and C++ types, serializers and bindings in [Generated](https://github.com/nooparmygames/WildCat/tree/master/samples/Crafting/Generated).
 
-[Host/Program.cs](Host/Program.cs) registers `CraftingModule` using `AddWildCatModule` and builds
+[Host/Program.cs](https://github.com/nooparmygames/WildCat/blob/master/samples/Crafting/Host/Program.cs) registers `CraftingModule` using `AddWildCatModule` and builds
 the host with `WildCatApplication.Build`. The module binds the generated operation to
 `CraftOperation` and the inventory view to `OwnInventoryView`. Both resolve the inventory owner
 from the developer, game and player in the authenticated session. The request carries a quantity and the
 view takes the literal key `self`.
 
-[CraftingGrain.cs](Server/CraftingGrain.cs) owns one inventory for a player in a game. Its
+[CraftingGrain.cs](https://github.com/nooparmygames/WildCat/blob/master/samples/Crafting/Server/CraftingGrain.cs) owns one inventory for a player in a game. Its
 `DurableCommandStore` writes inventory and the command receipt together. The sample keeps up to
 128 receipts per inventory and refuses new command IDs once full. After a timeout, a client can
 send the same quantity and command ID to recover the original result. See
@@ -60,8 +60,8 @@ WildCat's persistent Default provider.
 
 ## Unity
 
-Install the WildCat UPM package, copy the three C# files from [Generated/Shared](Generated/Shared)
-and [CraftingExample.cs](Unity/CraftingExample.cs) into one folder under your project's Assets.
+Install the WildCat UPM package, copy the three C# files from [Generated/Shared](https://github.com/nooparmygames/WildCat/tree/master/samples/Crafting/Generated/Shared)
+and [CraftingExample.cs](https://github.com/nooparmygames/WildCat/blob/master/samples/Crafting/Unity/CraftingExample.cs) into one folder under your project's Assets.
 If the folder has an assembly definition, reference `WildCat.Core`, `WildCat.Protocol` and
 `WildCat.Unity`.
 
@@ -78,9 +78,9 @@ It includes a C++ Unreal project and a player-controlled crafting screen.
 
 ### Use the bindings in your own project
 
-Install the [WildCat Unreal plugin](../../unreal-sdk) and add `WildCat` as a dependency of your game
-module. Copy the headers from [Generated/Unreal](Generated/Unreal) and
-[CraftingExample.h](Unreal/CraftingExample.h) to your game module. Use the
+Install the [WildCat Unreal plugin](https://github.com/nooparmygames/WildCat/tree/master/unreal-sdk) and add `WildCat` as a dependency of your game
+module. Copy the headers from [Generated/Unreal](https://github.com/nooparmygames/WildCat/tree/master/samples/Crafting/Generated/Unreal) and
+[CraftingExample.h](https://github.com/nooparmygames/WildCat/blob/master/samples/Crafting/Unreal/CraftingExample.h) to your game module. Use the
 `UWildCatClientSubsystem` to open the sample session and authenticate with a device ID.
 After login on the game thread, call `RunCraftingExample(*Client)`. It reads the initial
 inventory, crafts two ingots, then uses the first view cursor to request the updated snapshot.

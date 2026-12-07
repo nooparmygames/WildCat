@@ -9,7 +9,7 @@ combining them. Provide useful defaults and clear extension points while letting
 choose the implementation that fits their game. Prioritize compiled C# extensions over runtime
 scripting.
 
-These milestones continue the [migration roadmap](../AGENTS.md#roadmap).
+These milestones continue the [migration roadmap](https://github.com/nooparmygames/WildCat/blob/master/AGENTS.md#roadmap).
 Start with the [Crafting sample](../samples/Crafting/README.md) to follow a game operation
 from an engine client to a grain and back to a subscribed inventory view.
 

@@ -1,0 +1,46 @@
+{
+  "build": {
+    "content": [
+      {
+        "files": [
+          "index.md",
+          "README.md",
+          "toc.yml",
+          "docs/*.md",
+          "docs/toc.yml",
+          "deploy/postgres/README.md",
+          "panel/README.md",
+          "samples/Crafting/README.md",
+          "samples/Crafting/Unreal/ForgeDemo/README.md",
+          "samples/LocalDedicated/README.md",
+          "unity-sdk/README.md",
+          "unity-sdk/Packages/com.noopsoftworks.wildcat/README.md",
+          "unity-sdk/Packages/com.noopsoftworks.wildcat/CHANGELOG.md",
+          "unity-sdk/Packages/com.noopsoftworks.wildcat/Documentation~/index.md",
+          "unity-sdk/Packages/com.noopsoftworks.wildcat/Samples~/Basic/README.md",
+          "unreal-sdk/README.md"
+        ]
+      }
+    ],
+    "resource": [
+      {
+        "files": [
+          "samples/Crafting/Unreal/ForgeDemo/forge.png"
+        ]
+      }
+    ],
+    "output": "_site",
+    "template": [
+      "default",
+      "modern"
+    ],
+    "globalMetadata": {
+      "_appName": "WildCat",
+      "_appTitle": "WildCat Documentation",
+      "_enableSearch": true
+    },
+    "sitemap": {
+      "baseUrl": "https://nooparmygames.github.io/WildCat/"
+    }
+  }
+}

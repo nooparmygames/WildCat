@@ -9,7 +9,7 @@ the first frame. Replicated views use the schema endpoint.
 One WebSocket binary message carries one frame. It starts with the four ASCII bytes `WCT2` and
 an eight-byte little-endian format fingerprint. `FrameHeader` then writes the signed 16-bit
 message ID, four presence bits and the optional request ID, session ticket, match target and
-player targets. The [schema contract](../contracts/wire/WildCatWire.schema) defines the header
+player targets. The [schema contract](https://github.com/nooparmygames/WildCat/blob/master/contracts/wire/WildCatWire.schema) defines the header
 and names the body associated with each message ID. When the frame registry marks a body as a
 response, `ResponseHeader` comes first. It contains either an error code and message or a
 success bit followed by the named body. The `Empty` registry entry consumes no body bits.

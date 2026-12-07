@@ -41,3 +41,6 @@ Thumbs.db
 
 # Claude Code agent worktrees
 .claude/worktrees/
+
+# DocFX
+/_site/

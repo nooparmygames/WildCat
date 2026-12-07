@@ -170,7 +170,7 @@ The gateway also pings the player grain at most every 5 s per connection while r
 ## Handled messages
 
 Every `WildCatMsgType` member has an explicit value. Keep IDs stable across protocol versions
-and leave gaps for removed messages. The [wire contract](../contracts/wire/WildCatWire.schema)
+and leave gaps for removed messages. The [wire contract](https://github.com/nooparmygames/WildCat/blob/master/contracts/wire/WildCatWire.schema)
 lists current IDs. C = client, S = server.
 "Handler" names the class in `WildCat.Gateway/Handlers`; since step 6b every handled message has
 one (the old `FrontEndServer` code and its adapter are gone).

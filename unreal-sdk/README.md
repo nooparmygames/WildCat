@@ -36,7 +36,7 @@ The subsystem sends heartbeats while logged in. After a disconnect, pending call
 
 ## Modules and views
 
-Include your game's generated C++ operation bindings and pass the subsystem to the operation function. The [Crafting example](../samples/Crafting) shows the shared schema, server module, and generated clients.
+Include your game's generated C++ operation bindings and pass the subsystem to the operation function. The [Crafting example](../samples/Crafting/README.md) shows the shared schema, server module, and generated clients.
 
 Blueprints can use `Call Module` with the operation name, a unique command GUID, and the schema-encoded request bytes. Use the result's `ModuleStatus` for module-level failures and `ErrorCode` for gateway or client errors. A timeout can occur after the server commits the command. Consult the operation's retry contract and keep the command GUID if that contract permits retrying it.
 
@@ -44,7 +44,7 @@ Use a generated view reader or `Poll View` to fetch a replicated view after logg
 
 ## Built-in C++ services
 
-Call `CallBuiltIn` with the request and response message IDs and their generated wire functions. The current session ticket, request ID and timeout travel through the same connection as matchmaking and module calls. The [wire schema](../contracts/wire/WildCatWire.schema) lists the body type for each message. Pass the generated request type's `MaxBytes` constant. For an empty request or response, use `FWildCatEmptyPayload` and its `Write` or `Read` function.
+Call `CallBuiltIn` with the request and response message IDs and their generated wire functions. The current session ticket, request ID and timeout travel through the same connection as matchmaking and module calls. The [wire schema](https://github.com/nooparmygames/WildCat/blob/master/contracts/wire/WildCatWire.schema) lists the body type for each message. Pass the generated request type's `MaxBytes` constant. For an empty request or response, use `FWildCatEmptyPayload` and its `Write` or `Read` function.
 
 For example, after logging in, read the top five entries from the development host's `l1` leaderboard.
 
