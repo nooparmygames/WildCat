@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Orleans PostgreSQL scripts | WildCat Documentation </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Orleans PostgreSQL scripts | WildCat Documentation ">
+      
+      
+      <link rel="icon" href="../../favicon.ico">
+      <link rel="stylesheet" href="../../public/docfx.min.css">
+      <link rel="stylesheet" href="../../public/main.css">
+      <meta name="docfx:navrel" content="../../toc.html">
+      <meta name="docfx:tocrel" content="../../docs/toc.html">
+      
+      <meta name="docfx:rel" content="../../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/nooparmygames/WildCat/blob/master/deploy/postgres/README.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../../index.html">
+            <img id="logo" class="svg" src="../../logo.svg" alt="WildCat">
+            WildCat
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="orleans-postgresql-scripts">Orleans PostgreSQL scripts</h1>
+
+<p>These scripts create the tables, functions and queries the Orleans ADO.NET providers use in
+PostgreSQL mode (<code>WildCat:Orleans:Provider</code> set to <code>PostgreSQL</code>). They are copied unchanged from
+the dotnet/orleans repository at tag <code>v10.3.1</code>, which matches the Orleans packages in
+<code>backend/Directory.Packages.props</code>:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Source path in dotnet/orleans</th>
+<th>Creates</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>01-main.sql</code></td>
+<td><code>src/AdoNet/Shared/PostgreSQL-Main.sql</code></td>
+<td><code>OrleansQuery</code>, the query table the other scripts fill</td>
+</tr>
+<tr>
+<td><code>02-clustering.sql</code></td>
+<td><code>src/AdoNet/Orleans.Clustering.AdoNet/PostgreSQL-Clustering.sql</code></td>
+<td><code>OrleansMembershipVersionTable</code>, <code>OrleansMembershipTable</code></td>
+</tr>
+<tr>
+<td><code>03-persistence.sql</code></td>
+<td><code>src/AdoNet/Orleans.Persistence.AdoNet/PostgreSQL-Persistence.sql</code></td>
+<td><code>OrleansStorage</code> (grain state for every storage provider)</td>
+</tr>
+<tr>
+<td><code>04-reminders.sql</code></td>
+<td><code>src/AdoNet/Orleans.Reminders.AdoNet/PostgreSQL-Reminders.sql</code></td>
+<td><code>OrleansRemindersTable</code></td>
+</tr>
+</tbody>
+</table>
+<p>They must run in this order, once, against an empty database. <code>compose.yaml</code> mounts this folder
+at <code>/docker-entrypoint-initdb.d</code>, and the postgres image runs the <code>.sql</code> files there in name order
+the first time it initializes its data volume (it skips this README). They do not run again on
+later starts. To reset a disposable development database, <code>docker compose down -v</code> deletes its
+volume and all stored data; the next start creates a new database. For a database you manage
+yourself, run the scripts in order as the user WildCat connects with:</p>
+<pre><code class="lang-bash">for f in deploy/postgres/*.sql; do psql -v ON_ERROR_STOP=1 -h &lt;host&gt; -U wildcat -d wildcat -f &quot;$f&quot;; done
+</code></pre>
+<p>When the Orleans packages move to a new version, compare these files with the scripts at the new
+tag. A fresh database can take the new scripts as they are; an existing one needs the migration
+scripts Orleans ships next to them, if any.</p>
+<p>License: MIT, Copyright (c) .NET Foundation, the license of the dotnet/orleans repository:</p>
+<pre><code>The MIT License (MIT)
+
+Copyright (c) .NET Foundation
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the &quot;Software&quot;), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+</code></pre>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/nooparmygames/WildCat/blob/master/deploy/postgres/README.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

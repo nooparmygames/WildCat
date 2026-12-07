@@ -1,0 +1,329 @@
+{
+  "docfx_version": "2.82.0+313077c44426d596596696a799f0d672bf347920",
+  "sitemap": {
+    "baseUrl": "https://nooparmygames.github.io/WildCat/"
+  },
+  "source_base_path": "/home/runner/work/WildCat/WildCat",
+  "xrefmap": "xrefmap.yml",
+  "files": [
+    {
+      "type": "Resource",
+      "output": {
+        "resource": {
+          "relative_path": "index.json"
+        }
+      }
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "README.md",
+      "output": {
+        ".html": {
+          "relative_path": "README.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "deploy/postgres/README.md",
+      "output": {
+        ".html": {
+          "relative_path": "deploy/postgres/README.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/admin-api.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/admin-api.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/authoritative-simulation.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/authoritative-simulation.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/command-recovery.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/command-recovery.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/compiled-modules.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/compiled-modules.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/developer-experience-roadmap.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/developer-experience-roadmap.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/gateway.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/gateway.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/legacy-admin-panel.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/legacy-admin-panel.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/legacy-backend-notes.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/legacy-backend-notes.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/local-development.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/local-development.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/replicated-views.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/replicated-views.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/schema-protocol.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/schema-protocol.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/server-deployment.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/server-deployment.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Toc",
+      "source_relative_path": "docs/toc.yml",
+      "output": {
+        ".html": {
+          "relative_path": "docs/toc.html"
+        },
+        ".json": {
+          "relative_path": "docs/toc.json"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/unity-sdk-notes.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/unity-sdk-notes.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/wire-protocol.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/wire-protocol.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "index.md",
+      "output": {
+        ".html": {
+          "relative_path": "index.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "panel/README.md",
+      "output": {
+        ".html": {
+          "relative_path": "panel/README.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "samples/Crafting/README.md",
+      "output": {
+        ".html": {
+          "relative_path": "samples/Crafting/README.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "samples/Crafting/Unreal/ForgeDemo/README.md",
+      "output": {
+        ".html": {
+          "relative_path": "samples/Crafting/Unreal/ForgeDemo/README.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Resource",
+      "source_relative_path": "samples/Crafting/Unreal/ForgeDemo/forge.png",
+      "output": {
+        "resource": {
+          "relative_path": "samples/Crafting/Unreal/ForgeDemo/forge.png"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "samples/LocalDedicated/README.md",
+      "output": {
+        ".html": {
+          "relative_path": "samples/LocalDedicated/README.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Toc",
+      "source_relative_path": "toc.yml",
+      "output": {
+        ".html": {
+          "relative_path": "toc.html"
+        },
+        ".json": {
+          "relative_path": "toc.json"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "unity-sdk/Packages/com.noopsoftworks.wildcat/CHANGELOG.md",
+      "output": {
+        ".html": {
+          "relative_path": "unity-sdk/Packages/com.noopsoftworks.wildcat/CHANGELOG.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "unity-sdk/Packages/com.noopsoftworks.wildcat/Documentation~/index.md",
+      "output": {
+        ".html": {
+          "relative_path": "unity-sdk/Packages/com.noopsoftworks.wildcat/Documentation~/index.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "unity-sdk/Packages/com.noopsoftworks.wildcat/README.md",
+      "output": {
+        ".html": {
+          "relative_path": "unity-sdk/Packages/com.noopsoftworks.wildcat/README.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "unity-sdk/Packages/com.noopsoftworks.wildcat/Samples~/Basic/README.md",
+      "output": {
+        ".html": {
+          "relative_path": "unity-sdk/Packages/com.noopsoftworks.wildcat/Samples~/Basic/README.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "unity-sdk/README.md",
+      "output": {
+        ".html": {
+          "relative_path": "unity-sdk/README.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "unreal-sdk/README.md",
+      "output": {
+        ".html": {
+          "relative_path": "unreal-sdk/README.html"
+        }
+      },
+      "version": ""
+    }
+  ],
+  "groups": [
+    {
+      "xrefmap": "xrefmap.yml"
+    }
+  ]
+}

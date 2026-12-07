@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Replicated views | WildCat Documentation </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Replicated views | WildCat Documentation ">
+      
+      
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/nooparmygames/WildCat/blob/master/docs/replicated-views.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="WildCat">
+            WildCat
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="replicated-views">Replicated views</h1>
+
+<p>Use a view when a client needs to stay current with server-owned state. A
+crafting screen might subscribe to the signed-in player's inventory counts,
+while a room screen might subscribe to the roster visible to its members.
+Define the fields the screen needs in the shared schema. A view's payload is
+that projection, so the UI has no dependency on the owning grain's state type.</p>
+<p>Declare each view alongside the module operations. Choose a nonzero unsigned
+32-bit ID and keep it assigned to the same contract once clients use it.</p>
+<pre><code class="lang-json">{
+  &quot;views&quot;: [
+    { &quot;id&quot;: 100, &quot;name&quot;: &quot;Inventory&quot;, &quot;snapshot&quot;: &quot;InventorySnapshot&quot; }
+  ]
+}
+</code></pre>
+<p>The generator writes an abstract C# reader called <code>InventoryView</code> and uses
+the schema serializer to encode its projection. Implement
+<code>ReadAuthorizedAsync</code> and register the concrete reader with
+<code>services.AddReplicatedView&lt;InventoryReader&gt;()</code> in your module. An open
+connection reads using the authenticated developer, game and player in
+<code>ViewAudience</code>. Treat the requested key as input. Use the audience to scope
+the lookup and return no snapshot if the player cannot see the requested
+projection. When a grain owns the data, make the access check and snapshot
+read part of the same grain method so both use the same version of state.</p>
+<p>A snapshot has an epoch and a positive revision. Advance the revision as
+part of updating the state used to produce the projection. Persist the
+cursor with durable state when possible. For transient state, create a new
+epoch whenever a new owner starts the state from scratch. A repeated epoch
+and revision must produce the same view for a subscriber.</p>
+<p>Use the generated client binding on the schema endpoint (<code>/ws/v2</code>):</p>
+<pre><code class="lang-csharp">await client.Views.SubscribeInventoryAsync(&quot;self&quot;, snapshot =&gt;
+{
+    ShowInventory(snapshot.Value);
+}, lifetimeToken);
+</code></pre>
+<p>The SDK requests a fresh snapshot first, then polls with the last cursor
+about once a second. Each poll checks current access. An unchanged cursor
+produces no callback, while a newer revision or a new epoch delivers a
+full replacement. Separate requests can observe several server changes
+at once, so revisions may have gaps. When access is revoked, the
+subscription fails at the next poll. Stop showing the projection when the
+subscription ends if it is visible only to authorized players.</p>
+<p>Cancel when the screen closes. After <code>Reconnected</code>, start another
+subscription if the screen is still open. The new subscription starts
+without a cursor and receives a fresh snapshot. In Unreal, the generated
+<code>ReadInventoryView</code> helper reads and decodes one poll. Start it with an
+empty epoch and revision zero, then send the <code>ViewEpoch</code> and
+<code>ViewRevision</code> returned on the previous successful call. Issue one
+request at a time for a view and discard outstanding results when the
+connection or logged-in player changes.</p>
+<h2 id="room-lifecycle-and-actions">Room lifecycle and actions</h2>
+<p>A grain can own a <code>Room&lt;TState, TAction, TProjection&gt;</code> from the gateway
+library. It tracks membership within one developer and game and gives
+members a projection with a room epoch and revision. Connect module
+operations to <code>Join</code>, <code>Leave</code> and <code>Apply</code> using the authenticated
+audience supplied by server dispatch. Call the room from its owner grain's
+serialized execution context. A view reader can delegate to that grain's
+method for reading the room projection.</p>
+<p>Implement <code>RoomRules</code> with the game's admission rule, optional join and
+leave transitions, action validation, and a projection for each member.
+Use immutable room state so a rejected action or a failing hook leaves the
+previous state intact. This helper keeps its state in memory. A room that
+needs durable recovery can implement the same view contract using its
+grain's persisted state.</p>
+<p>If deterministic actions help a client predict results, put the pure
+transition function and its data types in shared C# code. Give the
+function every input it needs. The server's <code>TryApply</code> checks the action
+against current rules and then calls that transition. On a new snapshot,
+the client replaces its last confirmed state and can run the transition
+again for any local actions it still expects to apply.</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/nooparmygames/WildCat/blob/master/docs/replicated-views.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

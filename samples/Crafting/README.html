@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Crafting | WildCat Documentation </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Crafting | WildCat Documentation ">
+      
+      
+      <link rel="icon" href="../../favicon.ico">
+      <link rel="stylesheet" href="../../public/docfx.min.css">
+      <link rel="stylesheet" href="../../public/main.css">
+      <meta name="docfx:navrel" content="../../toc.html">
+      <meta name="docfx:tocrel" content="../../docs/toc.html">
+      
+      <meta name="docfx:rel" content="../../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/nooparmygames/WildCat/blob/master/samples/Crafting/README.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../../index.html">
+            <img id="logo" class="svg" src="../../logo.svg" alt="WildCat">
+            WildCat
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="crafting">Crafting</h1>
+
+<p>This example hosts a compiled game module in a separate ASP.NET Core project. A player starts with
+ten ore. Crafting one ingot uses two ore. The client reads its inventory through a generated view
+and sends a typed craft request through the same WebSocket.</p>
+<h2 id="run-the-host-and-client">Run the host and client</h2>
+<p>From the repository root, run the host with the checked-in bindings:</p>
+<pre><code class="lang-sh">dotnet run --project samples/Crafting/Host --launch-profile Crafting
+</code></pre>
+<p>In a second terminal run:</p>
+<pre><code class="lang-sh">dotnet run --project samples/Crafting/Client
+</code></pre>
+<p>The console client creates a sample account and reads revision 1 with ten ore and zero ingots. It
+crafts two ingots, receives revision 2 with six ore, then repeats the command with the same ID and
+checks that the server returns the original result. It also checks that a caller-supplied player
+key is refused, that changing a command's input while keeping its ID causes a conflict, and that
+the same account in Workshop starts with its own inventory.</p>
+<p>The sample seeds the following settings:</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WebSocket URL</td>
+<td><code>ws://127.0.0.1:5020/ws/v2</code></td>
+</tr>
+<tr>
+<td>Developer key</td>
+<td><code>11111111-1111-1111-1111-111111111111</code></td>
+</tr>
+<tr>
+<td>Forge game key</td>
+<td><code>22222222-2222-2222-2222-222222222222</code></td>
+</tr>
+<tr>
+<td>Workshop game key</td>
+<td><code>33333333-3333-3333-3333-333333333333</code></td>
+</tr>
+</tbody>
+</table>
+<p>Use <a href="../../docs/local-development.html">local module development</a> to regenerate the bindings, put
+a breakpoint in a request, inspect the stored inventory and replay a captured craft.</p>
+<h2 id="follow-a-craft-request">Follow a craft request</h2>
+<p><a href="https://github.com/nooparmygames/WildCat/blob/master/contracts/crafting/Crafting.schema">Crafting.schema</a> defines the payloads.
+<a href="https://github.com/nooparmygames/WildCat/blob/master/contracts/crafting/operations.json">operations.json</a> names the operation and view. WildCat's
+generator creates C# and C++ types, serializers and bindings in <a href="https://github.com/nooparmygames/WildCat/tree/master/samples/Crafting/Generated">Generated</a>.</p>
+<p><a href="https://github.com/nooparmygames/WildCat/blob/master/samples/Crafting/Host/Program.cs">Host/Program.cs</a> registers <code>CraftingModule</code> using <code>AddWildCatModule</code> and builds
+the host with <code>WildCatApplication.Build</code>. The module binds the generated operation to
+<code>CraftOperation</code> and the inventory view to <code>OwnInventoryView</code>. Both resolve the inventory owner
+from the developer, game and player in the authenticated session. The request carries a quantity and the
+view takes the literal key <code>self</code>.</p>
+<p><a href="https://github.com/nooparmygames/WildCat/blob/master/samples/Crafting/Server/CraftingGrain.cs">CraftingGrain.cs</a> owns one inventory for a player in a game. Its
+<code>DurableCommandStore</code> writes inventory and the command receipt together. The sample keeps up to
+128 receipts per inventory and refuses new command IDs once full. After a timeout, a client can
+send the same quantity and command ID to recover the original result. See
+<a href="../../docs/command-recovery.html">command recovery</a> for storage failures and longer-lived ledgers.</p>
+<p>The sample launch profile uses Memory storage, so restarting clears its state. With the standard
+<a href="../../docs/server-deployment.html">PostgreSQL deployment</a> configuration, the same grain uses
+WildCat's persistent Default provider.</p>
+<h2 id="unity">Unity</h2>
+<p>Install the WildCat UPM package, copy the three C# files from <a href="https://github.com/nooparmygames/WildCat/tree/master/samples/Crafting/Generated/Shared">Generated/Shared</a>
+and <a href="https://github.com/nooparmygames/WildCat/blob/master/samples/Crafting/Unity/CraftingExample.cs">CraftingExample.cs</a> into one folder under your project's Assets.
+If the folder has an assembly definition, reference <code>WildCat.Core</code>, <code>WildCat.Protocol</code> and
+<code>WildCat.Unity</code>.</p>
+<p>Make a WildCat settings asset with the sample URL, developer key and Forge key. Add a WildCat
+Client component to the scene and assign the asset. Leave Connect On Start disabled, then add
+<code>CraftingExample</code> and assign the WildCat Client component to it. Enter Play mode. The example
+logs in with a fresh device ID, logs the inventory, crafts two ingots after the first snapshot
+and logs the next revision as the subscription observes it.</p>
+<h2 id="unreal-engine">Unreal Engine</h2>
+<p>To play a round with the sample host, open the <a href="Unreal/ForgeDemo/README.html">Forge demo</a>.
+It includes a C++ Unreal project and a player-controlled crafting screen.</p>
+<h3 id="use-the-bindings-in-your-own-project">Use the bindings in your own project</h3>
+<p>Install the <a href="https://github.com/nooparmygames/WildCat/tree/master/unreal-sdk">WildCat Unreal plugin</a> and add <code>WildCat</code> as a dependency of your game
+module. Copy the headers from <a href="https://github.com/nooparmygames/WildCat/tree/master/samples/Crafting/Generated/Unreal">Generated/Unreal</a> and
+<a href="https://github.com/nooparmygames/WildCat/blob/master/samples/Crafting/Unreal/CraftingExample.h">CraftingExample.h</a> to your game module. Use the
+<code>UWildCatClientSubsystem</code> to open the sample session and authenticate with a device ID.
+After login on the game thread, call <code>RunCraftingExample(*Client)</code>. It reads the initial
+inventory, crafts two ingots, then uses the first view cursor to request the updated snapshot.</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/nooparmygames/WildCat/blob/master/samples/Crafting/README.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Authoritative simulation and dedicated servers | WildCat Documentation </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Authoritative simulation and dedicated servers | WildCat Documentation ">
+      
+      
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/nooparmygames/WildCat/blob/master/docs/authoritative-simulation.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="WildCat">
+            WildCat
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="authoritative-simulation-and-dedicated-servers">Authoritative simulation and dedicated servers</h1>
+
+<p>Use an authoritative match when the server owns the rules and decides how inputs change the
+game. A compiled game module chooses which match modes use simulation and where they run.
+The existing matchmaker still forms groups, and the match it returns supplies the game-scoped
+lobby and roster. Games that use relay can continue using the existing match APIs.</p>
+<h2 id="start-from-a-matched-lobby">Start from a matched lobby</h2>
+<p>Import <code>WildCat.Grains.Simulation</code> and call <code>builder.Services.AddWildCatSimulation()</code> in your
+game host. Inject <code>SimulationHosting</code> into your compiled module. For an operation that a player
+calls after joining a match, accept
+the match ID and derive the game and player from the authenticated operation context.</p>
+<pre><code class="lang-csharp">var admission = await simulation.AuthorizeAuthenticatedPlayerAsync(
+    context.GameId, request.MatchId, context.PlayerId);
+</code></pre>
+<p>A refusal returns null. The check requires a running match in that game and a player who has
+joined its roster. A player who previously joined and disconnected may reconnect while the
+lobby remains open. The module chooses the eligible modes before offering the simulation
+endpoint. For modes whose players disconnect from the lobby socket after transferring, set
+<code>FinishGameWithOneDisconnect</code> to false so the first transfer does not close the lobby for
+everyone else.</p>
+<p>A trusted backend bridge that already handles WildCat bearer tickets can call
+<code>AuthorizePlayerAsync(match, sessionTicket)</code> during connection setup. It checks session validity
+and obtains the player from that session. If the module handles verification itself through an
+RPC, issue any game transport credential through that module's authenticated response. Pass the
+verified <code>SimulationAdmission</code> to the connection handler and use its match and player values
+when accepting inputs. Recheck authorization on every reconnect and apply the application's
+connection revocation policy to already-open connections.</p>
+<h2 id="run-the-simulation">Run the simulation</h2>
+<p>Resolve <code>GetRosterAsync(admission.Match)</code> when creating a new match worker. Pass the roster to
+<code>AuthoritativeMatch&lt;TState, TInput&gt;</code> along with your implementation of
+<code>IAuthoritativeMatchRules&lt;TState, TInput&gt;</code>. Each match worker owns one instance. Keep its calls on
+a single loop so inputs and ticks run in the order you choose. The worker also controls the
+tick rate, input queue bounds, timeouts and output transport.</p>
+<ol>
+<li>Call <code>Start()</code> to let the rules initialize their local state from the roster.</li>
+<li>For each queued input, call <code>TryApplyInput(admission, input)</code>. It checks the admission against
+the roster and delegates input validation and mutation to the rules. Return false from
+<code>ApplyInput</code> for an invalid input before changing state.</li>
+<li>Call <code>Tick()</code> as scheduled by the worker. The first tick is 1 and the state stays in the
+worker between ticks. A rules exception faults the instance and stops further simulation.</li>
+<li>Call <code>Finish()</code> to create the result payload. Submit that payload and final tick with
+<code>TryCompleteAsync(match, result)</code>.</li>
+</ol>
+<p>The result grain stores one result per game and match. Identical retries succeed, and an
+attempt to replace a recorded result with different bytes or a different tick returns false.
+If the call times out, read the result or retry with the same bytes. A game module can then use
+the recorded result to update progression or inventory through its own retry-safe commands.
+Use the game and match IDs as part of those commands' durable identity. Simulation state
+lives in the worker. If a worker crash must be recoverable, the game supplies checkpoints or
+replay and decides whether to restart or abandon the match.</p>
+<h2 id="delegate-hosting-to-a-provider">Delegate hosting to a provider</h2>
+<p>The <a href="../samples/LocalDedicated/README.html">local dedicated server sample</a> runs a WildCat
+coordinator and a separate worker process. It shows how a match-scoped worker credential can
+authorize admission and completion without giving the worker a direct Orleans connection.</p>
+<p>Implement <code>IDedicatedServerAdapter</code> in the game backend to connect your fleet provider or
+process supervisor. After authorizing a player for a dedicated mode, call
+<code>AllocateDedicatedAsync(admission.Match, adapter, context.CancellationToken)</code>. The adapter
+receives the existing matchmaker roster and returns the server's connection address. Scope the
+provider allocation key to both <code>GameId</code> and <code>MatchId</code> so repeated calls for the same match reuse
+the server, including when a previous call timed out after making the allocation.</p>
+<p>The module controls the transport handoff, worker authentication, and which assignment details
+are returned to players. For an external process, use a server-authenticated bridge to admit
+players and forward completion. Bind that worker's credentials to its assigned match before
+accepting a result. <code>SimulationHosting.TryCompleteAsync</code> is a server-side API for trusted module
+code. After recording the result, or when retiring an abandoned match, invoke the adapter's
+idempotent <code>ReleaseAsync</code> once the server can be reclaimed. Serialize allocation and release for
+each match in the provider, and reject late allocation requests after release. The module also
+owns lobby closure.</p>
+<p>The adapter and simulation runner are opt-in C# extension points. The backend supplies the
+roster, session checks, and a result store. Your game chooses its transport, deployment
+provider, tick cadence, replication, and any prediction or rollback rules.</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/nooparmygames/WildCat/blob/master/docs/authoritative-simulation.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Command ownership and recovery | WildCat Documentation </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Command ownership and recovery | WildCat Documentation ">
+      
+      
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/nooparmygames/WildCat/blob/master/docs/command-recovery.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="WildCat">
+            WildCat
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="command-ownership-and-recovery">Command ownership and recovery</h1>
+
+<p>A module command can finish after its caller stops waiting. For example, a storage write can
+commit while its acknowledgement is lost. Use a stable command ID for an action that a client
+may need to resolve after a timeout. The generated RPC call takes a command ID independently
+of the transport request ID and does not automatically retry. To recover, authenticate again
+if necessary and send the same operation, command ID and input. Generating a fresh command ID
+represents a new action.</p>
+<h2 id="state-in-one-grain">State in one grain</h2>
+<p>Start at the grain that owns the invariant. A crafting grain might own both the ingredients and
+the finished items so one storage write can consume the ingredients and add the item. Store the
+command receipt in that same state record. A separate receipt grain leaves a gap in which one
+write can succeed and the other can fail.</p>
+<p>Use <code>CommandState&lt;TState, TResult&gt;</code> as the owner's injected <code>IPersistentState</code> and create
+one <code>DurableCommandStore&lt;TState, TResult&gt;</code> per activation. Inject Orleans' <code>DeepCopier</code> and
+give the state its own persistence name. Keep the store private and read through <code>ReadAsync</code>.
+The store expects a non-reentrant grain and guards against call-chain callbacks while storage is
+pending. Use Orleans serialization attributes for the state and result types.</p>
+<p>Derive the command scope from <code>ModuleOperationContext.CommandIdentity</code>. It includes the
+authenticated developer, game and player IDs, the registered operation name, and the caller's
+command ID. Check the caller's current permissions before reaching the store, including on retry.
+Route the command consistently to the same owner. If the owner key can change with fields in the
+request, first reserve the command in a stable owner keyed by its authenticated scope. Otherwise
+a changed request could reach a different receipt ledger.</p>
+<p>Pass a canonical encoding of the application input to <code>ExecuteAsync</code>. Include all fields that
+determine the effect, and keep the encoding stable over the retry lifetime. Exclude connection
+tickets, transport request IDs and deadlines. The store hashes the input and binds the hash to
+the command ID. The mutation runs on a detached copy of the state. It is synchronous and must
+confine its effects to that copy. Network calls, stream publications, and writes to another
+storage record belong outside the mutation.</p>
+<ul>
+<li><code>Applied</code> returns the result of the committed state change.</li>
+<li><code>Duplicate</code> returns the original result. It can be older than the current state.</li>
+<li><code>Conflict</code> means the command ID has a receipt with different input. Return
+<code>ModuleOperationStatus.CommandConflict</code> from your RPC adapter.</li>
+<li><code>LedgerFull</code> leaves the state unchanged. Return <code>ModuleOperationStatus.CommandLedgerFull</code>.</li>
+<li><code>CommandOutcomeUnknownException</code> means the store could not confirm the write. The gateway
+returns <code>ModuleOperationStatus.CommandOutcomeUnknown</code>. The owner reloads durable state before
+handling its next command or read.</li>
+</ul>
+<p>Cache domain rejections as results when a repeated command must get the same rejection. For
+example, a command that failed for lack of ingredients should not craft later just because the
+player acquired more ingredients in the meantime. Publish a new view revision only after the
+commit, and use the owner's current state for snapshot and resync. A view notification can be
+lost after the state write, so use durable work for any post-commit effect that must run.</p>
+<p>Choose a receipt bound that fits the provider's record size. The helper retains receipts and
+refuses new commands at the bound. A long-lived high-volume owner needs a module-defined rollover
+policy or a transactional store with a separate receipt table in the same transaction. A rollover
+must reject commands from closed partitions. Removing a receipt while still accepting its command
+ID makes it possible to apply the action twice. Also bound the serialized result size.
+The Memory provider preserves records through grain reactivation. Use PostgreSQL to recover
+after a host restart.</p>
+<h2 id="operations-across-owners">Operations across owners</h2>
+<p>Use <code>DurableCommandWorkflow&lt;TResult&gt;</code> with one journal record per command when a command
+needs several durable effects. Route each retry to the same coordinator grain. A string-keyed
+grain can use <code>CommandIdentity.StorageKey()</code> for this purpose. Give that grain its own
+<code>IPersistentState&lt;CommandWorkflowState&lt;TResult&gt;&gt;</code> storage name.</p>
+<p>The journal binds the command to the input hash and a list of stable, ordered step IDs before
+running the first step. Each step gets a derived command identity. Use that identity at the
+target grain or as the basis for an external service's idempotency key. For example, one step
+can reserve materials and a later step can redeem the reservation. Return from a step only
+after its effect has been confirmed, or after a durable business result has established that
+the effect did not run. Check downstream <code>CommandStatus</code> values before reporting success
+to the coordinator. When downstream storage is unavailable or the outcome is uncertain, throw
+so the coordinator leaves the step pending.</p>
+<p>The coordinator writes a checkpoint after each confirmed step. A crash between the effect and
+the checkpoint causes that step to run again with the same derived identity. The target should
+return its original receipt, letting the coordinator write the missing checkpoint. Preserve the
+plan and result schemas for retryable commands across deployments. If the module needs
+compensation for a confirmed business failure, give the compensating effect its own stable
+step ID and make it idempotent as well.</p>
+<p>Recovery is driven by another call with the original input. Modules that need unattended
+recovery must persist enough information for a background worker or recovery endpoint to
+resubmit the command and authenticate its authority to do so. Keep partial results private or
+expose a deliberately scoped pending status. The workflow's individual steps commit
+independently. A service without an idempotency key or a reliable way to reconcile a prior
+attempt requires manual recovery before another attempt.</p>
+<p>Collect the <code>WildCat.Commands</code> activity source to see command IDs, outcomes, the workflow's
+last attempted step and its checkpoint progress. Inputs, player IDs and result bodies are
+outside those activities. An unknown outcome always calls for a lookup or a retry of the
+original identity, even when the original connection is gone.</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/nooparmygames/WildCat/blob/master/docs/command-recovery.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

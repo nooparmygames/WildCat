@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>WildCat | WildCat Documentation </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="WildCat | WildCat Documentation ">
+      
+      
+      <link rel="icon" href="favicon.ico">
+      <link rel="stylesheet" href="public/docfx.min.css">
+      <link rel="stylesheet" href="public/main.css">
+      <meta name="docfx:navrel" content="toc.html">
+      <meta name="docfx:tocrel" content="docs/toc.html">
+      
+      <meta name="docfx:rel" content="">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/nooparmygames/WildCat/blob/master/README.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="index.html">
+            <img id="logo" class="svg" src="logo.svg" alt="WildCat">
+            WildCat
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="wildcat">WildCat</h1>
+
+<p>WildCat is an open-source, self-hosted backend for Unity and Unreal Engine games. Add a
+leaderboard to a solo game, or use it for the accounts, matchmaking and persistent player
+data behind an online multiplayer game.</p>
+<h2 id="what-you-can-build">What you can build</h2>
+<table>
+<thead>
+<tr>
+<th>Game</th>
+<th>Where WildCat helps</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Competitive games</td>
+<td>Queue players by game mode, admit matched players to your dedicated server and record match results for rankings or rewards.</td>
+</tr>
+<tr>
+<td>Co-op and party games</td>
+<td>Let friends invite each other, form a room, share a roster and relay gameplay messages. Unity and Unreal clients can play in the same match.</td>
+</tr>
+<tr>
+<td>Turn-based games</td>
+<td>Run turn rules on the server, show each player the state they're allowed to see and use the same command ID when retrying a turn after a lost reply.</td>
+</tr>
+<tr>
+<td>Crafting games and RPGs</td>
+<td>Keep inventories and item grants on the server, implement recipes and progression in C#, and show players their latest inventory.</td>
+</tr>
+<tr>
+<td>Solo games with online features</td>
+<td>Add player accounts, cloud saves for small values such as settings or progress flags, and online leaderboards.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="features">Features</h2>
+<ul>
+<li>Player sessions scoped to a developer and game, with device, username/password or email
+sign-in. Email accounts support activation and password resets.</li>
+<li>Friends, presence, invitations and direct challenges. Matchmaking rules are configurable
+per game mode, and matches track members and properties and relay game messages.</li>
+<li>Leaderboards, inventories, item packages and per-player cloud data.</li>
+<li><a href="docs/compiled-modules.html">Compiled C# game modules</a> with generated C# and C++ calls, plus
+<a href="docs/replicated-views.html">replicated views</a> for authorized snapshots of server-owned state.
+Server script events are also supported.</li>
+<li><a href="docs/command-recovery.html">Durable commands</a> that let a game recover the result of a
+committed operation without applying it twice. The <a href="samples/Crafting/README.html">Crafting sample</a>
+uses this to make sure a retried craft spends ore only once.</li>
+<li><a href="docs/authoritative-simulation.html">Authoritative matches and dedicated servers</a> with player
+admission and result recording. The game supplies the simulation rules and can run them
+in a separate worker, as shown in the <a href="samples/LocalDedicated/README.html">dedicated server sample</a>.</li>
+<li><a href="docs/local-development.html">Local development tools</a> to launch a sample host, inspect
+game state, trace requests and replay recorded commands.</li>
+<li>A <a href="panel/README.html">web admin panel</a> and <a href="docs/admin-api.html">REST API</a> for managing games,
+matchmaking modes, leaderboards and item definitions.
+The API runs at <code>/api/v1</code> and serves OpenAPI at <code>/openapi/v1.json</code>.</li>
+</ul>
+<p>The host runs on .NET 10 and Microsoft Orleans. The Unity and Unreal SDKs connect over WebSocket,
+and PostgreSQL stores persistent game data. Use <a href="#b-docker-compose-with-postgresql">Docker Compose</a>
+to run the host and database together.</p>
+<h2 id="compatibility-and-roadmap">Compatibility and roadmap</h2>
+<p>We will keep the public SDK APIs, deployed wire endpoints, admin API and documented server
+configuration backward compatible. The Unity and Unreal SDKs use the
+<a href="docs/schema-protocol.html">schema endpoint</a> at <code>/ws/v2</code>, and older clients can keep using <code>/ws</code>.
+Use an SDK built for the schema your host serves on <code>/ws/v2</code>. A future wire format that needs a
+different schema fingerprint will get its own endpoint so shipped clients can keep connecting.</p>
+<p>The <a href="docs/developer-experience-roadmap.html">developer experience roadmap</a> is implemented through
+dedicated simulation. It covers typed engine SDK calls, game modules, replicated views, local
+debugging, command recovery and match hosting. The dedicated server sample uses a local worker.
+For a cloud fleet, connect your provider through the hosting adapter.</p>
+<h2 id="why-we-are-open-sourcing-wildcat">Why we are open sourcing WildCat</h2>
+<p>We originally built this tool with Orleans more than eight years ago. We are open sourcing it
+in the hope that it is useful to other developers and gives people a practical example of how
+to build distributed, scalable backends for games.</p>
+<p>We also want to address the difficulties we have found with existing game backends,
+particularly how hard they can be to customize and debug. Our goal is to make adding your own
+game logic feel as natural as extending a game engine.</p>
+<p>We used AI to help clean up the original code and develop recent features, and we plan to
+continue using it as we develop WildCat.</p>
+<h2 id="getting-started">Getting started</h2>
+<table>
+<thead>
+<tr>
+<th>What you want to do</th>
+<th>Start here</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Run the backend and panel on your machine</td>
+<td><a href="#a-from-source-with-memory-providers">Local setup</a></td>
+</tr>
+<tr>
+<td>Keep local data between restarts</td>
+<td><a href="#b-docker-compose-with-postgresql">Docker Compose with PostgreSQL</a></td>
+</tr>
+<tr>
+<td>Deploy on a Linux server with HTTPS</td>
+<td><a href="docs/server-deployment.html">Server deployment guide</a></td>
+</tr>
+<tr>
+<td>Connect a Unity game</td>
+<td><a href="unity-sdk/Packages/com.noopsoftworks.wildcat/README.html">SDK installation and quick start</a></td>
+</tr>
+<tr>
+<td>Connect an Unreal game</td>
+<td><a href="unreal-sdk/README.html">Install the Unreal runtime plugin</a></td>
+</tr>
+<tr>
+<td>Play the Unreal Crafting demo</td>
+<td><a href="samples/Crafting/Unreal/ForgeDemo/README.html">Run Forge against the sample host</a></td>
+</tr>
+<tr>
+<td>Add a typed game operation</td>
+<td><a href="docs/compiled-modules.html">Compiled modules</a> and <a href="docs/command-recovery.html">command recovery</a></td>
+</tr>
+<tr>
+<td>Observe game state</td>
+<td><a href="docs/replicated-views.html">Replicated views</a></td>
+</tr>
+<tr>
+<td>Debug a local game module</td>
+<td><a href="docs/local-development.html">Local development</a></td>
+</tr>
+<tr>
+<td>Run a server-owned match</td>
+<td><a href="docs/authoritative-simulation.html">Authoritative simulation and dedicated servers</a></td>
+</tr>
+<tr>
+<td>Try matchmaking and relay with two clients</td>
+<td><a href="unity-sdk/Packages/com.noopsoftworks.wildcat/Samples~/Basic/README.html">Basic sample</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="quick-start">Quick start</h2>
+<p>Clone the repository and run the commands below from its root:</p>
+<pre><code class="lang-bash">git clone https://github.com/nooparmygames/WildCat.git
+cd WildCat
+</code></pre>
+<p>For a Linux server with HTTPS and persistent storage, follow
+<a href="docs/server-deployment.html">Run WildCat on a server</a>.</p>
+<h3 id="a-from-source-with-memory-providers">A: from source, with memory providers</h3>
+<p>You need the .NET 10 SDK.</p>
+<pre><code class="lang-bash">dotnet run --project backend/WildCat.Host
+</code></pre>
+<p>This runs in the Development environment with localhost clustering, memory grain storage and
+in-memory reminders, so all state is gone when the process stops. The Development settings seed
+one developer and one game with placeholder keys:</p>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Key</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>developer &quot;Dev&quot; (developer@example.com)</td>
+<td><code>11111111-1111-1111-1111-111111111111</code></td>
+</tr>
+<tr>
+<td>game &quot;SampleGame&quot;</td>
+<td><code>22222222-2222-2222-2222-222222222222</code></td>
+</tr>
+</tbody>
+</table>
+<p>New clients connect to <code>ws://localhost:5000/ws/v2</code> and initialize a session with the developer key and
+game key. In the Unity SDK that is <code>await client.ConnectAsync()</code> followed by
+<code>await client.Session.InitializeAsync(developerKey, gameKey)</code>; the SDK's Basic sample ships a
+settings asset with this URL and these keys. SMTP is not configured, so activation and password
+reset codes appear in the host's log.</p>
+<p>To open the developer panel locally, install Node 22.22 or later and run these commands in
+another terminal from the repository root:</p>
+<pre><code class="lang-bash">npm --prefix panel ci
+npm --prefix panel run dev
+</code></pre>
+<p>Open <code>http://localhost:5173/panel/</code>. Register an account and use the activation code in the
+host log, then sign in and create a game. To use the seeded <code>developer@example.com</code> account,
+request a password reset first and read its code from the log. Memory mode loses accounts and
+games on restart; use PostgreSQL when you need to keep them.</p>
+<h3 id="b-docker-compose-with-postgresql">B: Docker Compose, with PostgreSQL</h3>
+<p>You need Docker with Compose 2.24 or later, and OpenSSL (or any other source of 32 random bytes)
+for the admin API's signing key.</p>
+<pre><code class="lang-bash">cp .env.example .env
+openssl rand -base64 32
+# edit .env: replace the placeholder POSTGRES_PASSWORD with a password of your own, and set
+# WILDCAT_ADMIN_JWT_SIGNING_KEY to the key the line above printed
+docker compose up --build
+</code></pre>
+<p><code>docker compose</code> refuses to start while the signing key (or the password) is empty and names the
+variable. The signing key signs the admin API's login tokens, so anyone who has it can sign in as
+any developer: keep it secret and generate a new one per installation. Changing it signs
+everybody out.</p>
+<p><code>compose.yaml</code> starts PostgreSQL 17 and the WildCat host. On its first start PostgreSQL creates the
+Orleans tables from <a href="deploy/postgres/README.html">deploy/postgres</a>, and the host keeps cluster
+membership, grain state and reminders there, so state survives restarts. Clients connect to
+<code>ws://localhost:5000/ws/v2</code>. Older SDK releases can still connect at <code>/ws</code>. The database port is
+private to Compose. <code>docker compose down -v</code> removes
+the containers and the data.</p>
+<p>The container runs in the Production environment, which seeds nothing, so there is no developer
+or game at first. To try it out, either set <code>ASPNETCORE_ENVIRONMENT=Development</code> in <code>.env</code> to get
+the sample developer and game from option A (their keys are public, so only on your own
+machine), or describe your own in <code>.env</code>:</p>
+<pre><code>WildCat__Seed__Developers__0__Key=&lt;new guid&gt;
+WildCat__Seed__Developers__0__Name=My Studio
+WildCat__Seed__Developers__0__Email=studio@example.com
+WildCat__Seed__Developers__0__Games__0__Key=&lt;another new guid&gt;
+WildCat__Seed__Developers__0__Games__0__Name=My Game
+</code></pre>
+<p>The host speaks plain HTTP. Anywhere but your own machine, put a reverse proxy that terminates
+TLS in front of it so clients use <code>wss://</code> (passwords travel inside the WebSocket messages), and
+list the proxy's address under <code>ForwardedHeaders:KnownProxies</code> unless it connects over loopback.</p>
+<h2 id="configuration">Configuration</h2>
+<p>The host reads <code>appsettings.json</code>, then <code>appsettings.{Environment}.json</code>, then environment
+variables; later sources win. The checked-in files hold no secrets, so put connection strings,
+passwords and keys in environment variables (in <code>.env</code> when you use Docker Compose). An
+environment variable name joins the sections with <code>__</code>, so <code>WildCat:Orleans:Provider</code> is
+<code>WildCat__Orleans__Provider</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ConnectionStrings:WildCat</code></td>
+<td>empty</td>
+<td>PostgreSQL connection string (Npgsql format). Required when the provider is <code>PostgreSQL</code>; the host stops at startup without it.</td>
+</tr>
+<tr>
+<td><code>WildCat:Admin:JwtSigningKey</code></td>
+<td>empty</td>
+<td>Base64 key, at least 32 bytes, that signs the admin API's login tokens; generate one with <code>openssl rand -base64 32</code>. Required outside Development, where the host stops at startup without it; in Development an empty value means a random key per run. With Docker Compose, set <code>WILDCAT_ADMIN_JWT_SIGNING_KEY</code> in <code>.env</code> instead. The other admin settings are in <a href="docs/admin-api.html">docs/admin-api.md</a>.</td>
+</tr>
+<tr>
+<td><code>WildCat:Orleans:Provider</code></td>
+<td><code>Memory</code></td>
+<td><code>Memory</code>: localhost clustering, memory grain storage and in-memory reminders, one silo, nothing survives a restart. <code>PostgreSQL</code>: ADO.NET clustering, grain storage (<code>Default</code>, <code>blob</code>, <code>PubSubStore</code>) and reminders in the database above. Streams are memory streams either way.</td>
+</tr>
+<tr>
+<td><code>WildCat:Orleans:ClusterId</code></td>
+<td><code>wildcat-dev</code></td>
+<td>Silos with the same cluster id and database form one cluster.</td>
+</tr>
+<tr>
+<td><code>WildCat:Orleans:ServiceId</code></td>
+<td><code>wildcat</code></td>
+<td>Grain state and reminders are stored under this id; keep it stable across deployments.</td>
+</tr>
+<tr>
+<td><code>WildCat:Orleans:SiloPort</code></td>
+<td><code>11111</code></td>
+<td>Port for silo-to-silo traffic.</td>
+</tr>
+<tr>
+<td><code>WildCat:Orleans:GatewayPort</code></td>
+<td><code>30000</code></td>
+<td>Orleans client gateway port (not the WebSocket port).</td>
+</tr>
+<tr>
+<td><code>WildCat:Orleans:AdvertisedHost</code></td>
+<td>empty</td>
+<td>Address other silos use to reach this one. When empty in PostgreSQL mode, the host advertises its first non-loopback IPv4 address and listens on all addresses, which is what a container needs.</td>
+</tr>
+<tr>
+<td><code>WildCat:Seed:Developers</code></td>
+<td>none</td>
+<td>Developers to create at startup, each <code>{ Key, Name, Email, Games: [ { Key, Name } ] }</code>; every seeded game also gets the leaderboard <code>l1</code>. Existing developers and games are skipped. <code>appsettings.Development.json</code> seeds the sample from quick start A.</td>
+</tr>
+<tr>
+<td><code>WildCat:Email:SmtpHost</code>, <code>SmtpPort</code>, <code>UseSsl</code></td>
+<td>empty, <code>587</code>, <code>true</code></td>
+<td>SMTP server for activation and password reset codes. Without <code>SmtpHost</code> and <code>FromAddress</code> the host writes the codes to the log instead of sending them.</td>
+</tr>
+<tr>
+<td><code>WildCat:Email:UserName</code>, <code>Password</code></td>
+<td>empty</td>
+<td>SMTP credentials.</td>
+</tr>
+<tr>
+<td><code>WildCat:Email:FromAddress</code>, <code>FromName</code></td>
+<td>empty, <code>WildCat</code></td>
+<td>Sender of account emails.</td>
+</tr>
+<tr>
+<td><code>Gateway:MaxMessageBytes</code></td>
+<td><code>1048576</code></td>
+<td>Largest WebSocket message a client may send; bigger ones close the connection.</td>
+</tr>
+<tr>
+<td><code>Gateway:AllowedOrigins</code></td>
+<td>empty</td>
+<td>Allowed <code>Origin</code> headers for WebSocket upgrades; empty accepts any.</td>
+</tr>
+<tr>
+<td><code>Gateway:AuthAttemptBurst</code>, <code>AuthAttemptsPerMinute</code></td>
+<td><code>5</code>, <code>6</code></td>
+<td>Sign-in attempts (logins, account creation, codes, recovery) one connection may make back to back, and how fast they come back.</td>
+</tr>
+<tr>
+<td><code>Gateway:AuthAttemptsPerAddressBurst</code>, <code>AuthAttemptsPerAddressPerMinute</code></td>
+<td><code>30</code>, <code>30</code></td>
+<td>The same for one client address over all its connections, so opening new sockets does not buy more guesses. <code>0</code> turns it off. The address comes from <code>X-Forwarded-For</code> only for proxies in <code>ForwardedHeaders:KnownProxies</code>/<code>KnownNetworks</code>, otherwise all clients behind a proxy share one allowance; IPv6 counts per /64 and loopback is not limited. Raise it when many players share an address.</td>
+</tr>
+<tr>
+<td><code>Gateway:OutboundQueueCapacity</code></td>
+<td><code>1024</code></td>
+<td>Messages waiting to be written to one client; a client that stops reading and fills it is disconnected.</td>
+</tr>
+<tr>
+<td><code>Gateway:OutboundQueueBytes</code></td>
+<td><code>8388608</code></td>
+<td>The same limit in bytes (8 MiB), so a stalled client cannot hold 1024 large messages.</td>
+</tr>
+<tr>
+<td><code>Gateway:RelayQueueBytes</code></td>
+<td><code>4194304</code></td>
+<td>Bytes of one client's game messages waiting to be relayed (at most 256 messages); when full, the gateway stops reading that client until there is room.</td>
+</tr>
+<tr>
+<td><code>Gateway:MaxConcurrentRequests</code></td>
+<td><code>8</code></td>
+<td>Requests of one connection handled at the same time. Relayed game messages are not counted and keep their order.</td>
+</tr>
+<tr>
+<td><code>ForwardedHeaders:KnownProxies</code></td>
+<td>empty</td>
+<td>Proxy addresses whose <code>X-Forwarded-For</code> and <code>X-Forwarded-Proto</code> headers are trusted, besides loopback.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="repository-layout">Repository layout</h2>
+<pre><code>backend/                  the .NET solution (WildCat.sln)
+  WildCat.Host/           the host: silo, gateway, configuration, Dockerfile
+  WildCat.Gateway/        WebSocket gateway for /ws/v2 and the legacy /ws endpoint
+  WildCat.Grains/         grain implementations, email senders, script sandbox
+  WildCat.Interfaces/     grain interfaces, state classes, shared helpers
+  WildCat.Protocol/       binary wire protocol (netstandard2.1, shared with the Unity SDK)
+  WildCat.Tests/          xUnit tests on an in-process Orleans cluster
+unity-sdk/                Unity 6 project around the SDK
+  Packages/com.noopsoftworks.wildcat/   the SDK as a UPM package (Runtime, Editor, Samples~)
+  Tests/                  plain .NET tests of the SDK core against the real gateway
+unreal-sdk/               Unreal Engine runtime plugin
+contracts/                schema sources for gateway messages and sample game contracts
+samples/Crafting/         compiled game module, host and clients
+samples/LocalDedicated/   match coordinator and dedicated worker example
+tools/                    sync-protocol.sh (.ps1): copies the protocol into the SDK;
+                          unity-package-meta.sh: writes missing Unity .meta files
+deploy/postgres/          Orleans PostgreSQL scripts, run when the database is created
+docs/                     design notes, see Documentation
+compose.yaml              PostgreSQL plus the host
+.env.example              template for .env, which compose.yaml reads
+.github/workflows/        CI (GitHub Actions), see Continuous integration
+</code></pre>
+<h2 id="running-the-tests">Running the tests</h2>
+<p>Most tests run on an in-process Orleans cluster with memory providers and need only the .NET
+SDK. Some legacy tests can wait indefinitely on failure. Set a hang timeout for full runs and
+filter by class while iterating:</p>
+<pre><code class="lang-bash">dotnet test backend/WildCat.Tests/WildCat.Tests.csproj --blame-hang-timeout 4m
+dotnet test backend/WildCat.Tests/WildCat.Tests.csproj --filter &quot;FullyQualifiedName~LeaderBoardTests&quot;
+</code></pre>
+<p>The Unity SDK's engine-free core is tested the same way, without Unity: the test project compiles
+the package's Runtime/Protocol and Runtime/Core sources and runs them against the gateway on an
+in-process cluster, and the CoreCheck project builds the core as Unity would (netstandard2.1, C# 9):</p>
+<pre><code class="lang-bash">dotnet test unity-sdk/Tests/WildCat.Sdk.Tests/WildCat.Sdk.Tests.csproj
+dotnet build unity-sdk/Tests/WildCat.Sdk.CoreCheck/WildCat.Sdk.CoreCheck.csproj
+</code></pre>
+<p>The PostgreSQL integration tests are skipped unless the environment variable
+<code>WILDCAT_TEST_POSTGRES</code> holds a connection string. A throwaway database in Docker works (change
+the host port if 5432 is taken):</p>
+<pre><code class="lang-bash">POSTGRES_PASSWORD=pick-a-local-password
+docker run -d --name wildcat-postgres -p 127.0.0.1:5432:5432 \
+  -e POSTGRES_DB=wildcat -e POSTGRES_USER=wildcat -e POSTGRES_PASSWORD=&quot;$POSTGRES_PASSWORD&quot; \
+  -v &quot;$PWD/deploy/postgres:/docker-entrypoint-initdb.d:ro&quot; postgres:17
+export WILDCAT_TEST_POSTGRES=&quot;Host=localhost;Port=5432;Database=wildcat;Username=wildcat;Password=$POSTGRES_PASSWORD&quot;
+dotnet test backend/WildCat.Tests/WildCat.Tests.csproj --filter &quot;FullyQualifiedName~Postgre&quot;
+</code></pre>
+<p>The same database serves the host from source: set <code>WildCat__Orleans__Provider=PostgreSQL</code> and
+<code>ConnectionStrings__WildCat</code> to that connection string before <code>dotnet run</code>.
+<code>docker rm -f -v wildcat-postgres</code> throws it away.</p>
+<h2 id="continuous-integration">Continuous integration</h2>
+<p>GitHub Actions runs <a href="https://github.com/nooparmygames/WildCat/blob/master/.github/workflows/ci.yml">.github/workflows/ci.yml</a> on every push and pull
+request. A newer push to the same branch or pull request cancels the run still going for the
+older one. The jobs:</p>
+<ul>
+<li><code>interop</code> checks the generated wire and Crafting bindings, compares C# and C++ wire
+vectors, and runs the Crafting and local dedicated server samples.</li>
+<li><code>backend</code>: builds <code>backend/WildCat.sln</code> in Release (which includes the Unity SDK test and
+CoreCheck projects) and runs the whole backend test suite and then the Unity SDK tests with
+<code>--blame-hang-timeout 4m</code>. A PostgreSQL 17 service container gets the scripts from
+<code>deploy/postgres</code> and <code>WILDCAT_TEST_POSTGRES</code> points at it, so the PostgreSQL provider tests run
+too. The trx results of both are kept as the <code>backend-test-results</code> artifact, also when tests
+fail.</li>
+<li><code>compose</code>: follows quick start B up to <code>docker compose up</code>: copies <code>.env.example</code> to <code>.env</code>,
+sets a password and a generated signing key, and checks <code>compose.yaml</code> with
+<code>docker compose config -q</code>.</li>
+<li><code>panel</code>: <code>npm ci</code>, <code>npm run lint</code>, <code>npm test</code> and <code>npm run build</code> in <code>panel/</code> on Node 22.</li>
+<li><code>docker</code>: once <code>backend</code> passes, builds the host image from the same build context and
+Dockerfile as <code>compose.yaml</code>, without pushing it. It runs for pull requests and for pushes to
+the default branch only, and keeps its layers in the GitHub Actions cache.</li>
+</ul>
+<p>The workflow needs no secrets. After editing it, check it with
+<a href="https://github.com/rhysd/actionlint">actionlint</a> from the repository root:</p>
+<pre><code class="lang-bash">go install github.com/rhysd/actionlint/cmd/actionlint@latest
+&quot;$(go env GOPATH)/bin/actionlint&quot;
+</code></pre>
+<h2 id="engine-samples">Engine samples</h2>
+<p>In Unreal, open the Forge demo to play a round against the Crafting host. The host owns the
+ore and ingot counts. Follow the <a href="samples/Crafting/Unreal/ForgeDemo/README.html">Forge setup</a>
+to prepare the project and start the game.</p>
+<p>The Unity package includes a Basic sample with login, matchmaking, relayed cube positions,
+leaderboard submission through a server script, and friend invitations. Import it through
+Window &gt; Package Manager &gt; WildCat &gt; Samples &gt; Basic, then follow the
+<a href="unity-sdk/Packages/com.noopsoftworks.wildcat/Samples~/Basic/README.html">sample setup guide</a>.
+It creates its UI and objects at runtime, so you add its components to an empty scene.
+Use two clients for matchmaking and relay; the guide explains how to start them and configure
+the score event.</p>
+<h2 id="documentation">Documentation</h2>
+<p>Read the <a href="https://nooparmygames.github.io/WildCat/">WildCat documentation</a> for the searchable
+manual, or open the Markdown guides below on GitHub. The running host generates its OpenAPI
+document at <code>/openapi/v1.json</code>.</p>
+<p>To preview documentation changes locally, run these commands from the repository root with
+the .NET 10 SDK:</p>
+<pre><code class="lang-bash">dotnet tool restore
+dotnet docfx build --warningsAsErrors --serve
+</code></pre>
+<p>Open the URL printed by DocFX. The Documentation workflow checks the site on pull requests
+to <code>master</code>. Pushes to <code>master</code> also update the generated <code>gh-pages</code> branch and deploy the
+site through GitHub Pages.</p>
+<table>
+<thead>
+<tr>
+<th>Guide</th>
+<th>Covers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="docs/server-deployment.html">Server deployment</a></td>
+<td>Linux setup, HTTPS, panel hosting, accounts, backups and updates</td>
+</tr>
+<tr>
+<td><a href="unity-sdk/Packages/com.noopsoftworks.wildcat/README.html">Unity SDK quick start</a></td>
+<td>Installation, first client script and migration from the old SDK</td>
+</tr>
+<tr>
+<td><a href="unity-sdk/Packages/com.noopsoftworks.wildcat/Documentation~/index.html">Unity SDK manual</a></td>
+<td>Feature APIs, threading, reconnection, options and platform limits</td>
+</tr>
+<tr>
+<td><a href="unity-sdk/Packages/com.noopsoftworks.wildcat/Samples~/Basic/README.html">Basic sample</a></td>
+<td>Running two clients and using the sample features</td>
+</tr>
+<tr>
+<td><a href="docs/admin-api.html">Admin API</a></td>
+<td>Authentication, configuration and endpoints</td>
+</tr>
+<tr>
+<td><a href="panel/README.html">Developer panel</a></td>
+<td>Local development, deployment and translations</td>
+</tr>
+<tr>
+<td><a href="docs/schema-protocol.html">Schema protocol</a></td>
+<td>The current endpoint, C# and C++ bindings, compatibility and generation</td>
+</tr>
+<tr>
+<td><a href="docs/wire-protocol.html">Legacy wire protocol</a></td>
+<td>Framing, encodings and message IDs for clients on <code>/ws</code></td>
+</tr>
+<tr>
+<td><a href="unreal-sdk/README.html">Unreal SDK</a></td>
+<td>Session login, typed calls, inventory views and match relay</td>
+</tr>
+<tr>
+<td><a href="docs/gateway.html">Gateway</a></td>
+<td>Request handling and adding a handler</td>
+</tr>
+<tr>
+<td><a href="deploy/postgres/README.html">PostgreSQL setup</a></td>
+<td>Schema scripts and database initialization</td>
+</tr>
+<tr>
+<td><a href="docs/developer-experience-roadmap.html">Roadmap</a></td>
+<td>Game development milestones and implementation guides</td>
+</tr>
+</tbody>
+</table>
+<p>For repository work, read <a href="https://github.com/nooparmygames/WildCat/blob/master/AGENTS.md">AGENTS.md</a> for architecture decisions and contribution
+rules. The <a href="docs/legacy-backend-notes.html">backend notes</a> retain the grain inventory and known
+issues. <a href="docs/unity-sdk-notes.html">SDK notes</a> and the
+<a href="docs/legacy-admin-panel.html">legacy panel survey</a> provide implementation and migration history.</p>
+<h2 id="about">About</h2>
+<p>We're NoOpArmy, a small game studio. We take pride in building dependable game systems and
+using them to create worlds that invite players to experiment. Our next game is a sandbox
+title coming to Steam.</p>
+<p>We also build game AI tools for Unity and Unreal Engine, including utility AI and influence maps.
+Browse our tools on <a href="https://marketing.nooparmygames.com/go/wildcat-readme-fab">Fab</a> and the
+<a href="https://marketing.nooparmygames.com/go/wildcat-readme-unity-asset-store">Unity Asset Store</a>.</p>
+<h2 id="license">License</h2>
+<p>MIT, see <a href="https://github.com/nooparmygames/WildCat/blob/master/LICENSE">LICENSE</a>. Copyright (c) 2026 NoOpArmy Softworks. The scripts in
+<code>deploy/postgres</code> come from Orleans and are MIT licensed, Copyright (c) .NET Foundation.</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/nooparmygames/WildCat/blob/master/README.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

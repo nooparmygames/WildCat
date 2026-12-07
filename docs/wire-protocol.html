@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>WildCat WebSocket protocol | WildCat Documentation </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="WildCat WebSocket protocol | WildCat Documentation ">
+      
+      
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/nooparmygames/WildCat/blob/master/docs/wire-protocol.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="WildCat">
+            WildCat
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="wildcat-websocket-protocol">WildCat WebSocket protocol</h1>
+
+<p>The gateway and Unity SDK share the protocol defined in <code>backend/WildCat.Protocol</code>.
+It targets netstandard2.1 and C# 9 without Orleans or ASP.NET dependencies. The SDK's
+<code>Runtime/Protocol</code> folder is generated from that source; see <a href="#the-sdk-copy">The SDK copy</a>.</p>
+<p>The gateway accepts schema frames at <code>/ws/v2</code> and legacy frames at <code>/ws</code>.
+The message tables below describe the logical requests and events shared by both endpoints.
+The <a href="gateway.html">gateway guide</a> covers request dispatch and handler implementation.</p>
+<p>See <a href="schema-protocol.html">the schema protocol guide</a> for the v2 encoding, fingerprints,
+compatibility and binding generation.</p>
+<h2 id="source-layout">Source layout</h2>
+<pre><code>backend/WildCat.Protocol/
+  Codec/         WireCodec (legacy frames and logical payloads), WireWriter, WireReader, WireFormatException,
+                 WireLimits (collection counts and string lengths clients may send)
+  Schema/        SchemaWireCodec, generated C# types and streaming adapters, serialize.cs runtime
+  Envelope/      WildCatMessageBase (the frame), WildCatMsgType, WildCatMsgHeader, MessageBase,
+                 OptionalResponse&lt;T&gt;
+  Common/        EmptyMessage, StringMessage, IntegerMessage, GuidMessage, RawMessage,
+                 StringAndByteArrayMessage
+  Session/ Auth/ CloudData/ Friends/ Challenges/ Matches/ Leaderboards/ Inventory/ Scripts/ Time/
+                 the payloads of each feature, one public type per file
+  ServerOnly/    payloads that carry a developer secret or serve server tools (62-65 publisher data,
+                 44/45 CreateEnvironment); never copied into the SDK
+</code></pre>
+<h2 id="the-codec-boundary">The codec boundary</h2>
+<p><code>WireCodec</code> turns logical payloads into the in-process representation shared by handlers and
+Unity client methods. It also frames those payloads at the legacy endpoint. At the schema
+endpoint, <code>SchemaWireCodec</code> reads and writes the same logical values through generated field
+adapters. The gateway handlers keep the same message model for both wire formats.</p>
+<pre><code class="lang-csharp">byte[]             WireCodec.Encode(WildCatMessageBase frame)
+WildCatMessageBase WireCodec.Decode(byte[] frame)                       // also (buffer, offset, count)
+byte[]             WireCodec.EncodePayload&lt;T&gt;(T payload)
+T                  WireCodec.DecodePayload&lt;T&gt;(byte[] payload)           // also (payload, out int consumed)
+T                  frame.GetPayload&lt;T&gt;()     void frame.SetPayload&lt;T&gt;(T payload)   // the same, on a frame
+</code></pre>
+<p>Frames are built with <code>WildCatMessageBase.Create</code>, <code>CreateWithRequestID</code>,
+<code>CreateWithAuthData[AndRequestID]</code>, <code>CreateWithGameTarget</code>, <code>CreateWithPlayerTargets</code> and, for
+answers, <code>CreateResponse(payload, responseType, request)</code>. Payload classes derive from
+<code>MessageBase</code> and write their fields in <code>Serialize(WireWriter)</code> and read them back in the same
+order in <code>Deserialize(WireReader)</code>; the writer and reader hold the value encodings below. Before
+step 6 the payloads wrote to <code>BinaryWriter</code> directly and the frame had <code>ToByteArray()</code>,
+<code>new WildCatMessageBase(byte[])</code>, <code>CreateMessageFromByteArray</code>, <code>GetData</code> and <code>SetData</code>.</p>
+<p>Decoding checks every length against the bytes that are left before it allocates, and throws
+only <code>WireFormatException</code> for bad input: a frame cut short, bytes after the payload, a negative
+length, a count larger than the rest of the frame can hold, a count above its limit, a Guid that
+is not 16 bytes, a DateTime out of range, an unknown script value type. A count is checked against
+the smallest size its items can have (one byte a string, two a string map entry or a script
+argument, five a bytes map entry or an inventory pair), collections are pre-sized for at most 64
+items and grow as items actually arrive, and the collections clients send have fixed limits
+(<code>WireLimits</code>): 64 player targets in a frame, 64 public data keys in GetFriends (88), 64 script
+arguments (66), 64 entries in the extra data map of 76, 78 and 82, and 256 items in an inventory
+request (111, 113, 115, 117). So decoding a hostile frame allocates about as much as the frame
+(before the review of step 6 a 1 MiB AuthenticationRequest could make the reader pre-size a
+dictionary of about 32 MB, and a GetFriends request of empty strings decoded into an 8 MB array).
+Collections the server sends have no count limit. A payload that reads fewer bytes than it was given is
+accepted (a failed response of any type reads as <code>OptionalResponse&lt;EmptyMessage&gt;</code>); a frame is
+not.</p>
+<h2 id="legacy-framing-at-ws">Legacy framing at /ws</h2>
+<p>One WebSocket binary message carries exactly one frame. Fragmented messages are reassembled by
+the gateway up to <code>Gateway:MaxMessageBytes</code> (default 1 MiB); a larger message closes the socket
+with MessageTooBig. Text messages are ignored.</p>
+<pre><code>int16  msgType            WildCatMsgType (explicit IDs with gaps, HighestInternal = 1023)
+byte   header flags       HasGameTarget=1, HasPlayerTarget=2, HasAuthData=4, (8 reserved),
+                          HasRequestID=16, stored=32, buffered=64, hasTime=128 (last three unused)
+[uint32 requestID]        if HasRequestID   (client sets it; the server echoes it on the answer)
+[string ticket]           if HasAuthData    (session Guid as a string)
+[string game]             if HasGameTarget  (match Guid as a string)
+[int32 count + strings]   if HasPlayerTarget (at most 64; the server ignores them)
+int32 length + payload    one MessageBase subclass, no type tag; nothing may follow it
+</code></pre>
+<p>Value encodings (<code>WireWriter</code>, <code>WireReader</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Encoding</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>numbers</td>
+<td>little-endian: byte, int16, int32, uint32, int64, float, double; bool is one byte (0 or 1)</td>
+</tr>
+<tr>
+<td>string</td>
+<td>UTF-8 byte count as a 7-bit varint, then the bytes; null is written as &quot;&quot; and strings never read back as null (except <code>MatchPropertyChangeData.Player</code>, which has a presence flag)</td>
+</tr>
+<tr>
+<td>byte[]</td>
+<td>int32 length, then the bytes; null is written as empty</td>
+</tr>
+<tr>
+<td>Guid</td>
+<td>a 16-byte array (int32 16, then <code>Guid.ToByteArray()</code>)</td>
+</tr>
+<tr>
+<td>DateTime</td>
+<td>int64 tick count of the UTC instant. Local values are converted to UTC, Unspecified values are taken as UTC; values read back have Kind Utc. Never text, so no culture or calendar is involved</td>
+</tr>
+<tr>
+<td>TimeSpan</td>
+<td>double of milliseconds, rounded to the nearest tick when read</td>
+</tr>
+<tr>
+<td>collections</td>
+<td>int32 count, then the items; null is written as empty, null items as empty items. Maps (string to string, string to bytes) write key then value; a repeated key keeps the last value</td>
+</tr>
+<tr>
+<td>nested payload</td>
+<td>inline, no length or tag</td>
+</tr>
+</tbody>
+</table>
+<p>Answers are <code>OptionalResponse&lt;T&gt;</code>: <code>bool isSuccesful</code>, then either <code>int32 errorCode, string errorMsg</code> or <code>T</code> inline. An answer frame carries only its type, the request id (when the request
+had one) and the payload: no ticket, game or player targets, whatever the request carried.
+Server events pushed from streams (friends, challenges) are <code>OptionalResponse&lt;T&gt;</code> without a
+request id; match events built by <code>RelayServerGame</code> are the raw payload. <code>EmptyMessage</code> writes one
+<code>true</code> byte.</p>
+<p>Error codes: 1 a refused or failed request (a client error or an expected outcome), 2 already
+exists or &quot;requested you as well&quot;, -1 an internal error, answered with the text &quot;Internal error&quot;
+while the details go to the server log (before step 6 the raw exception message went to the
+client), and other values where a message documents them.</p>
+<h2 id="refusals-before-a-handler-runs">Refusals before a handler runs</h2>
+<p>ErrorMsg (8) is the gateway's answer to a request it refuses before any handler runs. Its payload
+is an <code>OptionalResponse&lt;EmptyMessage&gt;</code> that is never successful, and it echoes the request id when
+the request had one (the step 8 SDK fails the waiting request with a <code>WildCatException</code> whose
+<code>IsGatewayRefusal</code> is set; the old SDK ignored ErrorMsg and left the request pending):</p>
+<ul>
+<li>code 1, &quot;The message could not be read.&quot;: the frame does not decode (no request id then);</li>
+<li>code 1, &quot;Unsupported message type&quot;: no handler for an id up to 1023. This covers requests the
+server does not serve and every server event and response id, so a player cannot send forged
+events or answers to the rest of a match (before step 4 such frames with a game target were
+relayed);</li>
+<li>code 1, session refusals for requests that need a session: &quot;This message needs a session
+ticket.&quot;, &quot;The session ticket is not valid.&quot;, the unknown, ended or expired session texts, and
+&quot;Log in before sending this message.&quot;; code -1, &quot;The session could not be checked. Try again.&quot;
+when the session grain failed.</li>
+</ul>
+<p>A payload that does not decode as the request's type is answered on the request's own response
+type with code 1 and &quot;The message could not be read.&quot;.</p>
+<p>Sign-in limit: 76, 78, 80, 82, 84, 86 and 163 share a per-connection allowance, a token bucket of
+<code>Gateway:AuthAttemptBurst</code> attempts (default 5) that refills at <code>Gateway:AuthAttemptsPerMinute</code>
+(default 6, one every 10 seconds), and a per-address allowance shared by all the sockets of one
+client address on a gateway node, <code>Gateway:AuthAttemptsPerAddressBurst</code> (default 30, 0 turns it
+off) refilling at <code>Gateway:AuthAttemptsPerAddressPerMinute</code> (default 30). The address is the one
+the forwarded headers middleware reports (list a reverse proxy in ForwardedHeaders:KnownProxies);
+IPv6 addresses count per /64 and loopback addresses are not limited. An attempt over either limit
+gets its normal response type with error code 1 and &quot;Too many attempts, try again later&quot;, and
+reaches no grain. On top of that the Player grain refuses password logins (76 by user name or
+email) for 30 seconds after 5 wrong passwords in a row, twice as long after each further wrong
+one, up to 15 minutes; a refused login answers like a wrong password (&quot;The login failed.&quot;), so
+the lock does not tell anyone that the account exists. The count is kept in the grain activation.</p>
+<p>String limits: ids, names, keys and values clients send become grain keys or stored data, so the
+gateway answers a request with a longer one with code 1 and &quot;The {what} is longer than {n}
+characters.&quot; before any grain call: player (account) ids, device ids and user names 128
+characters, email addresses 254, display names and the names of leaderboards, inventories,
+items, game modes and script events 128, cloud data and publisher data keys 128, cloud data values
+65,536 (<code>WireLimits</code>). The SDK also checks these limits, but applies a stricter 100-character
+limit to cloud and publisher data keys. Match property keys are limited by the match itself.</p>
+<h2 id="game-messages-and-relay">Game messages and relay</h2>
+<p>Message types above 1023 are game (user) messages. They need a session with a logged in player
+(the ErrorMsg refusals above apply), and with <code>HasGameTarget</code> the gateway relays them to the
+other players of that match: one relay worker per connection handles them in arrival order, so
+they arrive in the order they were sent. The relayed copy is rebuilt without the ticket
+(<code>HasAuthData</code> cleared since step 4; before that the raw frame, sender's ticket included, went
+out, which let any player hijack an opponent's session) and without the player targets (the relay
+always goes to every other player); message type, request id, game target and payload bytes stay
+exactly as sent. A game message without <code>HasGameTarget</code> has nowhere to go and is dropped without
+an answer, and so is one for a match that is not running.</p>
+<p>The SDK sends a heartbeat every 10 s (<code>HeartBeatRequest</code> with the ticket once a player is logged
+in, <code>GetServerTime</code> before that), measures its round trip, and drops and reconnects the socket
+when one gets no answer in 15 s; the old SDK sent <code>HeartBeatRequest</code> after 10 s without any send.
+The gateway also pings the player grain at most every 5 s per connection while requests arrive.</p>
+<h2 id="handled-messages">Handled messages</h2>
+<p>Every <code>WildCatMsgType</code> member has an explicit value. Keep IDs stable across protocol versions
+and leave gaps for removed messages. The <a href="https://github.com/nooparmygames/WildCat/blob/master/contracts/wire/WildCatWire.schema">wire contract</a>
+lists current IDs. C = client, S = server.
+&quot;Handler&quot; names the class in <code>WildCat.Gateway/Handlers</code>; since step 6b every handled message has
+one (the old <code>FrontEndServer</code> code and its adapter are gone).</p>
+<p>IDs 167 and 168 carry compiled module calls and responses. Each call includes its declared
+operation name and command ID. IDs 169 and 170 carry view requests and snapshots on the
+schema endpoint. See <a href="compiled-modules.html">compiled modules</a> and <a href="replicated-views.html">replicated views</a>.</p>
+<p>Session and auth (handlers since step 6)</p>
+<table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Message</th>
+<th>Payload</th>
+<th>Handler, grain path</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>6/7</td>
+<td>InitializeSession</td>
+<td>{Guid DeveloperKey, Guid GameKey} / GuidMessage (the ticket)</td>
+<td><code>InitializeSessionHandler</code>, <code>IDeveloper.InitializeSession</code>; no session needed; code 1 for a game that is not the developer's</td>
+</tr>
+<tr>
+<td>100/101</td>
+<td>HeartBeat</td>
+<td>empty</td>
+<td><code>HeartBeatHandler</code>, <code>IPlayer.HeartBeat</code>; needs a logged in player</td>
+</tr>
+<tr>
+<td>42/43</td>
+<td>GetServerTime</td>
+<td>empty / DateTimeMessage (UTC ticks; a culture dependent string before step 6)</td>
+<td><code>GetServerTimeHandler</code>, <code>ITimeService</code>; no session needed, a ticket is ignored</td>
+</tr>
+<tr>
+<td>76/77</td>
+<td>Authenticate</td>
+<td>{ticket, byte LoginType (Device, UserWithPassword, Email), Id, PasswordHash (plain password), bool AutoCreate, map} / {userId, name, ticket, bool isNewlyCreated}</td>
+<td><code>AuthenticateHandler</code>: id-map grains, <code>IPlayerCreator(0)</code>, <code>IPlayer.LoginWith*</code>; ticket in the payload; code 1 for a failed login</td>
+</tr>
+<tr>
+<td>78/79</td>
+<td>CreateNewAccount</td>
+<td>{ticket, LoginType, Id, PasswordHash, map} / StringMessage (account id)</td>
+<td><code>CreateNewAccountHandler</code>, <code>IPlayerCreator(0)</code>; code 2 taken, 1 bad input</td>
+</tr>
+<tr>
+<td>80/81</td>
+<td>EmailActivation</td>
+<td>{ticket, email, code} / empty</td>
+<td><code>EmailActivationHandler</code>, <code>IPlayer.Activate</code>; code 1 unknown address or wrong code</td>
+</tr>
+<tr>
+<td>82/83</td>
+<td>AddAuthMechanismToAccount</td>
+<td>{LoginType, Id, PasswordHash, map} / empty</td>
+<td><code>AddAuthMechanismToAccountHandler</code>, <code>IPlayer.AddPlayer*</code>; needs a logged in player; code 1 taken (&quot;Already exists&quot;) or bad input</td>
+</tr>
+<tr>
+<td>84/85</td>
+<td>RecoverPassword</td>
+<td>{email} / empty</td>
+<td><code>RecoverPasswordHandler</code>, <code>IPlayer.SendPasswordChangeCodeToEmail</code>; needs a session; always succeeds</td>
+</tr>
+<tr>
+<td>86/87</td>
+<td>ResendActivation</td>
+<td>{email} / empty</td>
+<td><code>ResendActivationHandler</code>, <code>IPlayer.ResendActivationCode</code>; needs a session; always succeeds</td>
+</tr>
+<tr>
+<td>163/164</td>
+<td>ResetPasswordWithCode</td>
+<td>{email, code, newPassword} / empty</td>
+<td><code>ResetPasswordWithCodeHandler</code>, <code>IPlayer.ChangePasswordForEmailByCode</code>; needs a session; code 1 for a bad password and, with one text, for an unknown address or a wrong code</td>
+</tr>
+<tr>
+<td>8</td>
+<td>ErrorMsg (S)</td>
+<td>OptionalResponse<emptymessage>, always failed</emptymessage></td>
+<td>refusals before dispatch (see above)</td>
+</tr>
+</tbody>
+</table>
+<p>Authenticate, CreateNewAccount and EmailActivation carry the session ticket in the payload and
+check it themselves (a malformed ticket is code 1 &quot;The session ticket is not valid.&quot;); the newer
+messages carry it in the frame header. Email addresses are compared in lower case.</p>
+<p>Passwords: since step 4 the <code>PasswordHash</code> fields of 76, 78 and 82 carry the plain password (the
+misleading name stays until the SDK rewrite), and so does <code>newPassword</code> of 163. The server stores
+only a salted PBKDF2 hash and checks logins against it, so the connection must use TLS (wss://;
+TLS terminates at the proxy in front of the host). Before step 4 the SDK sent an unsalted MD5.</p>
+<p>Email codes: the activation code and the password reset code are stored apart, so an activation
+code never resets a password. Each code is used up when it works, expires 30 minutes after it was
+sent (<code>Player.EmailCodeLifetime</code>), and is thrown away after 5 wrong codes
+(<code>Player.MaxEmailCodeAttempts</code>); codes are compared in constant time. RecoverPassword (84) sends
+a reset code, ResetPasswordWithCode (163) uses it (a reset also activates the address), and
+ResendActivation (86) replaces the activation code of an address that is not activated yet.
+RecoverPassword and ResendActivation answer success whatever the address, so they do not reveal
+which addresses are registered.</p>
+<p>Profile, cloud data, publisher data and script events (handlers since step 6b)</p>
+<table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Message</th>
+<th>Payload</th>
+<th>Handler, grain path</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>36..39</td>
+<td>GetName, SetName</td>
+<td>{string}</td>
+<td><code>GetNameHandler</code>, <code>SetNameHandler</code>: <code>IPlayer.Get/SetPlayerName</code>; any name up to 128 characters, &quot;&quot; included</td>
+</tr>
+<tr>
+<td>68/69</td>
+<td>GetPlayerName</td>
+<td>{playerId} / {name}</td>
+<td><code>GetPlayerNameHandler</code>: <code>IPlayer(id).GetPlayerName</code>; &quot;&quot; for an unknown player; code 1 for an empty id</td>
+</tr>
+<tr>
+<td>30..33</td>
+<td>GetCloudData, SetCloudData</td>
+<td>{key} / {value}; {key, value}</td>
+<td><code>GetCloudDataHandler</code>, <code>SetCloudDataHandler</code>: <code>IPlayerStorage(&quot;{session's game}_{player}&quot;).Get/SetPlayerString</code>; a missing key reads as &quot;&quot;</td>
+</tr>
+<tr>
+<td>72..75</td>
+<td>SetPublicCloudData, GetPublicCloudData</td>
+<td>{key, value}; {key} / {bool hasValue, [value]}</td>
+<td><code>SetPublicCloudDataHandler</code>, <code>GetPublicCloudDataHandler</code>: the same storage, <code>*PlayerPublicString</code></td>
+</tr>
+<tr>
+<td>70/71</td>
+<td>GetPlayerPublicCloudData</td>
+<td>{player, key} / {hasValue, [value]}</td>
+<td><code>GetPlayerPublicCloudDataHandler</code>: <code>IPlayerStorage(&quot;{session's game}_{player}&quot;).GetPlayerPublicString</code>; code 1 for an empty id</td>
+</tr>
+<tr>
+<td>34/35</td>
+<td>GetPublisherData</td>
+<td>{key} / {value}</td>
+<td><code>GetPublisherDataHandler</code>: <code>IDeveloperStorage(session's devKey).GetString</code>; a missing key reads as &quot;&quot;</td>
+</tr>
+<tr>
+<td>62..65</td>
+<td>Set/GetPublisherData_S</td>
+<td>{devKey, devSecret, key[, value]}</td>
+<td><code>SetPublisherDataServerHandler</code>, <code>GetPublisherDataServerHandler</code>: <code>IDeveloperStorage.SetString</code>, <code>GetStringForDeveloper</code> (both check the secret); server to server, no session (a header ticket is ignored); code 1 &quot;The developer key or secret is wrong.&quot; (&quot;Secret is wrong&quot; before step 6b); payloads in ServerOnly/</td>
+</tr>
+<tr>
+<td>66/67</td>
+<td>ExecuteScriptEvent</td>
+<td>{bool isTypeSafe, eventName, (byte ParamType, value)[]} / {bool has, [type, value]}</td>
+<td><code>ExecuteScriptEventHandler</code>: <code>IScriptEventRunner(gameKey, player).Run</code>; see below</td>
+</tr>
+</tbody>
+</table>
+<p>All of these but 62..65 need a logged in player. Player data belongs to the game of the request's
+session: the player's own private and public data, the public data another player reads with 70,
+and the friends' public data in GetFriends (88), where the game's script events see it too. Until
+the review of step 6 these went through the Player grain, which used the game the account last
+logged in to (<code>Player.lastGameKey</code>): one account playing games of two developers could have one
+game's data written into the other's storage, and others read the public data of whichever game
+the player had played last.</p>
+<p>ExecuteScriptEvent answers with the script's return value, or <code>has</code> false for an event that returns
+nothing or null. It fails with code 1 and a text meant for the client when the event does not exist
+(&quot;The script event 'name' does not exist.&quot;), the arguments do not fit (wrong count, or a value of
+the wrong type), the script ran past its time limit or call depth, the game has too many runs still
+going past their limit, the stored script is no longer valid or returned a type events may not
+return, the script API refused a call (another player's private data), the event name is longer
+than 128 characters, or the script threw
+<code>Exception</code>, <code>InvalidOperationException</code> or <code>ArgumentException</code> (the only exceptions a script can
+create; the message is the script's own, so scripts can refuse a request with a reason). The
+script runner wraps those failures in <code>ScriptFailedException</code> and the gateway forwards only that
+type and the time, depth and throttling exceptions. Any other failure, such as a
+<code>NullReferenceException</code> in the script or an exception of a grain the script called through the
+API (even an <code>InvalidOperationException</code> or <code>ArgumentException</code>, unless the script caught it and
+threw its own), is code -1 &quot;Internal error&quot; and is logged. Before step 6b every failure sent the
+raw exception message with code -1, and until the review of step 6 the message of any
+<code>InvalidOperationException</code> or <code>ArgumentException</code>, grains' and Orleans' included, reached the
+client.</p>
+<p>Friends (handlers since step 6b; all need a logged in player and use the session's game)</p>
+<table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Message</th>
+<th>Payload</th>
+<th>Handler, grain path</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>88/89</td>
+<td>GetFriends</td>
+<td>{string[] publicKeys (at most 64)} / {friends: {userId, name, status, map}[], sent, received}</td>
+<td><code>GetFriendsHandler</code>, <code>IPlayerFriendList.GetFriends</code> for the list and statuses; the map holds the asked keys the friend has in the session's game (read from the friends' <code>IPlayerStorage</code>)</td>
+</tr>
+<tr>
+<td>90/91</td>
+<td>InviteFriend</td>
+<td>{value, byte InvitationType (AccountId, playerName, Email, UserId), bytes} / empty</td>
+<td><code>InviteFriendHandler</code>: account id (must exist), email (lower case) or user name map, then <code>Invite</code>; player names never match (bug 20); code 1 &quot;Player not found.&quot; for an account id or player name nobody has, yourself, or already friends. An email address or user name nobody has succeeds and does nothing (it answered &quot;Player not found.&quot; before the review of step 6, which told anyone which addresses had accounts)</td>
+</tr>
+<tr>
+<td>93/94, 96/97</td>
+<td>AcceptFriend, DenyFriend</td>
+<td>{otherPlayerId, bytes} / empty</td>
+<td><code>AcceptFriendHandler</code>, <code>DenyFriendHandler</code>: <code>AcceptInvitation</code>, <code>DenyInvitation</code>; code 1 when accepting without an invitation or for an empty id; denying without one succeeds silently</td>
+</tr>
+<tr>
+<td>92, 95, 98, 99</td>
+<td>FriendshipInvitationEvent (to the invitee), FriendshipAcceptedEvent, FriendshipDeniedEvent (to the inviter), FriendStatusChangedEvent (to each friend on login and logout) (S)</td>
+<td>OptionalResponse&lt;{status, friend, friendName, bytes}&gt;</td>
+<td>from the FriendEvents stream (<code>Push/FriendEventFrames.cs</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>Challenges (handlers since step 6b; all need a logged in player and use the session's game)</p>
+<table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Message</th>
+<th>Payload</th>
+<th>Handler, grain path</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>17/18</td>
+<td>StartChallenge</td>
+<td>{uint TimeOut (seconds), Player, PlayerName, bytes, Guid GameKey} / empty</td>
+<td><code>StartChallengeHandler</code>, <code>IPlayerChallengeHandler.SendChallengeRequest</code> (offline players too); code 1 unknown player or yourself, 2 the other player has an open challenge to you; a new challenge replaces the pending one</td>
+</tr>
+<tr>
+<td>20/21, 23/24</td>
+<td>AcceptChallenge, DenyChallenge</td>
+<td>ChallengeMessage (Player = challenger) / empty</td>
+<td><code>AcceptChallengeHandler</code>, <code>DenyChallengeHandler</code>: <code>AcceptChallenge</code>, <code>DenyChallenge</code> on the challenger's handler; accept: code 1 timed out or no pending challenge; deny without one succeeds silently</td>
+</tr>
+<tr>
+<td>161/162</td>
+<td>GetPlayerChallenges</td>
+<td>empty / {sent[], received[]} of {status, Guid gameId, Player, PlayerName, bytes}</td>
+<td><code>GetPlayerChallengesHandler</code>, <code>GetChallengeRequests</code> (received ones were listed under sent before step 6b)</td>
+</tr>
+<tr>
+<td>19, 22, 25</td>
+<td>StartChallengeRequestedEvent (to the challengee), ChallengeAcceptedEvent (to both), ChallengeDeniedEvent (to the challenger) (S)</td>
+<td>OptionalResponse<challengemessage> (GameKey carries the match id on accept; TimeOut the seconds the challenger gave, which was always 15 before the review of step 6)</challengemessage></td>
+<td>from the ChallengeEvents stream (<code>Push/ChallengeEventFrames.cs</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>Matchmaking, match state and relay (handlers since step 6b)</p>
+<table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Message</th>
+<th>Payload</th>
+<th>Handler, grain path</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>15/16</td>
+<td>FindMatch</td>
+<td>{matchType, uint skill, uint waitTime} / {Guid gameId, string, string[] players}</td>
+<td><code>FindMatchHandler</code>: <code>ICustomMatchMaker(gameKey, matchType).FindMatch</code> (a mode the game does not define plays by the default two player rules), then <code>PlayerStarted</code> joins the player; the wait is capped at 20 s; code 1 &quot;Match not found&quot; when it runs out and for an empty mode name. Other requests and the relay of the connection go on while it waits</td>
+</tr>
+<tr>
+<td>129/130</td>
+<td>SetMatchProperty</td>
+<td>{Guid game, bool isPlayerProperty, key, bytes} / empty</td>
+<td><code>SetMatchPropertyHandler</code>, <code>IRelayServerGame.SetPlayer/GameProperty</code>; code 1 when the match's keys and values would reach 10240 bytes in total or the key is longer than 128 characters, and for a match the player is not in</td>
+</tr>
+<tr>
+<td>133/134</td>
+<td>RejoinMatch</td>
+<td>{Guid} / empty</td>
+<td><code>RejoinMatchHandler</code>, <code>IRelayServerGame.PlayerRejoined</code>; code 1 for a match the player is not in or one that has finished, and for a player who did not drop out of it</td>
+</tr>
+<tr>
+<td>131/132</td>
+<td>GetPlayerPendingMatches</td>
+<td>empty / {matchId, startTime, players[]}[]</td>
+<td><code>GetPlayerPendingMatchesHandler</code>, <code>IPlayer.GetPendingMatches</code></td>
+</tr>
+<tr>
+<td>13/14</td>
+<td>LeaveGame</td>
+<td>header game / empty</td>
+<td><code>LeaveGameHandler</code>, <code>IRelayServerGame.PlayerFinished</code>; code 1 without a game target, with one that is not a Guid, and for a match the player is not in</td>
+</tr>
+<tr>
+<td>&gt;1023</td>
+<td>game messages</td>
+<td>frame with HasGameTarget, relayed without the ticket, in order</td>
+<td>dispatcher relay worker, <code>SendToAllBut(player, 0, frame)</code> (retried up to 5 times before step 6)</td>
+</tr>
+<tr>
+<td>9, 10</td>
+<td>GamePlayerAddedEvent {Player (the account id; the display name before the step 6 review), Game}, GameFinishedEvent {bool FinishedWithDisconnect, Game} (S)</td>
+<td></td>
+<td>from RelayServerGame</td>
+</tr>
+<tr>
+<td>125..128</td>
+<td>GamePlayerRemovedEvent, GamePlayerRejoinedEvent, MatchRejoinSyncEvent {Game, gameProps, playerProps}, MatchPropertyChangedEvent {Game, Player?, key, bytes} (S)</td>
+<td></td>
+<td>from RelayServerGame</td>
+</tr>
+</tbody>
+</table>
+<p>Match events are built by RelayServerGame and reach the client through the player's
+PlayerConnection stream (<code>IPlayer.SendDataToConnection</code>, <code>Push/PushSubscriptions.cs</code>); a match
+property change goes to every player in the match, a player property change to the others only.
+Answers go straight to the connection. Before step 6b FindMatch and LeaveGame answered through the
+stream too, so an answer can now arrive before the events its own request caused (FindMatch's own
+GamePlayerAddedEvent, LeaveGame's GameFinishedEvent).</p>
+<p>Leaderboards, inventory (handlers since step 6b)</p>
+<table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Message</th>
+<th>Payload</th>
+<th>Handler, grain path</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>26/27</td>
+<td>GetLeaderboard</td>
+<td>{byte type Top/Around/Me, name, [count], [offset]} / {byte type, playerRank, count, entries: {playerId, userName, score, entryTime}[]}</td>
+<td><code>GetLeaderboardHandler</code>, <code>ILeaderBoard(&quot;{gameKey}_L_{name}&quot;)</code>: Me fills playerRank, Around playerRank and entries, Top count (entries on the board) and entries; ranks count from 0, -1 for a player without a score; count is capped at 100 entries; code 1 for a negative count or offset and an unknown type. The answer repeats the query type (step 6b; the SDK used to guess it from the fields, which failed for empty results)</td>
+</tr>
+<tr>
+<td>28/29</td>
+<td>SetLeaderboard</td>
+<td>{name, int score} / empty</td>
+<td><code>RefusedClientGrantsHandler</code>: refused from clients, with or without a session (code 1, &quot;Not allowed from clients. Grant items and set scores from a server script event.&quot;); scripts call <code>SetScoreInLeaderBoard</code></td>
+</tr>
+<tr>
+<td>109/110</td>
+<td>GetInventory</td>
+<td>{invName} / {(name, count)[]}</td>
+<td><code>GetInventoryHandler</code>, <code>IPlayerInventory(&quot;{gameKey}_{playerId}_[{invName}_]inv&quot;).GetInventory</code>; an empty name is the main inventory</td>
+</tr>
+<tr>
+<td>111..114</td>
+<td>AddItemToInventory, SetItemToInventory</td>
+<td>{invName, (item, count)[]} / inventory list</td>
+<td>refused from clients like 28; scripts call <code>AddInventoryItems</code>, <code>SetInventoryItems</code></td>
+</tr>
+<tr>
+<td>115/116</td>
+<td>RemoveInventoryItem</td>
+<td>{invName, (item, count)[]} / inventory list</td>
+<td><code>RemoveInventoryItemHandler</code>, <code>RemoveItem</code>, all or nothing; code 1 when the player does not hold that many or a count is not positive</td>
+</tr>
+<tr>
+<td>119/120</td>
+<td>UnlockInventory</td>
+<td>{invName} / the items moved</td>
+<td><code>UnlockInventoryHandler</code>, <code>Unlock</code>: moves a named inventory into the main one; code 1 while a timed chest (an inventory with a size) is still locked</td>
+</tr>
+<tr>
+<td>121/122</td>
+<td>GetInventoryUnlockTime</td>
+<td>{invName} / TimeSpan</td>
+<td><code>GetInventoryUnlockTimeHandler</code>, <code>GetUnlocktime</code>; zero when it can be unlocked now (it could be negative before step 6b)</td>
+</tr>
+</tbody>
+</table>
+<p>Leaderboards and inventories belong to the game of the request's session (before step 6b the
+inventory used the game of the socket's login, which is empty when the ticket was logged in on
+another socket).</p>
+<p>Defined but unhandled (answered with ErrorMsg &quot;Unsupported message type&quot;, never relayed): 107/108
+GetDefinedItems, 117/118 BuyItem, 123/124 ConsumeItem, and 44/45 CreateEnvironment (step 4
+deleted its unauthenticated handler; the host seeds developers and games from the <code>WildCat:Seed</code>
+configuration section). The ConsumeItem payload class was removed in step 2; a future handler
+defines its own payload.</p>
+<p>Removed in step 2 (the ids are now gaps): 0-5 old CreateAccount/Login/Logout, 11/12 JoinGame,
+40/41 VerifyStoreReceipt (CafeBazaar), 46-61 developer and CafeBazaar admin ids, 102-106 guild,
+and 135-160 achievements, store data, league, quests, Mulligan, BuyUBCItem, SetDeck,
+SetUBCMatchResult, GetMainData, RegisterInTournament. <code>LoginType.Custom</code> and
+<code>InvitationType.PlayfabId</code> went with PlayFab; both were the last members of their byte enums, so
+the other values did not move.</p>
+<h2 id="protocol-bugs-fixed-in-step-6">Protocol bugs fixed in step 6</h2>
+<p>Wire format changes, made on both sides at once since the SDK now gets the same source:</p>
+<ul>
+<li>The player target count was written as int32 and read as int16; it is int32 both ways.</li>
+<li><code>GetFriendsRequestMessage.Deserialize</code> wrote into an empty array (any key threw); it allocates.</li>
+<li><code>GetPublicCloudDataResponse</code> and <code>GetPlayerPublicCloudDataResponse</code> wrote the value even when
+missing, and a missing value was null, so the write threw and no answer went out; the value is
+now written only with <code>hasValue</code>, and null strings are written as &quot;&quot; everywhere.</li>
+<li><code>FindMatchResponse(string gameId, ...)</code> dropped its id; the constructor takes the Guid.</li>
+<li><code>MatchSyncEventData</code> wrote the count of all player bags but skipped the empty ones; every bag
+is written.</li>
+<li>DateTime went out as culture dependent text (<code>ToString</code>/<code>Parse</code>); it is the UTC tick count.
+GetServerTime (43) answers with a <code>DateTimeMessage</code> instead of a string.</li>
+<li>Answers copied the request header, so they carried <code>HasAuthData</code> with an empty ticket, and a
+request with <code>HasPlayerTarget</code> made the answer throw; answers now carry only the request id.
+The LeaveGame answer, built with an empty ticket, threw every time.</li>
+<li>The string maps of 76, 78 and 82 wrote their count as one byte; it is int32 like every count.</li>
+<li>Null strings, arrays, lists and payloads threw when written; they are written as empty.</li>
+<li>Lengths and counts from the wire were trusted, so a small frame could make the reader allocate
+gigabytes or silently read short arrays; they are checked against the bytes left.</li>
+<li>Step 6b: <code>GetLeaderBoardResponse</code> starts with the query type (one byte, the
+<code>GetLeaderBoardRequest.RequestType</code> value), and <code>IsPlayerRank</code>, <code>IsAroundMeResult</code> and
+<code>IsTopResult</code> read it. They used to guess from which fields were filled, so a Me or Around
+query for a player without a score and any query on an empty board matched none of them and
+the SDK never completed the call.</li>
+</ul>
+<h2 id="the-sdk-copy">The SDK copy</h2>
+<p><code>unity-sdk/Packages/com.noopsoftworks.wildcat/Runtime/Protocol</code> (the Unity package's
+<code>WildCat.Protocol</code> assembly; <code>Assets/Backend/Plugins/Protocol</code> before step 8) is generated, never
+edited: change <code>backend/WildCat.Protocol</code>, then run from the repository root:</p>
+<pre><code class="lang-bash">tools/sync-protocol.sh          # or, on Windows: pwsh tools/sync-protocol.ps1
+</code></pre>
+<p>The script deletes the copy and writes it again from every <code>.cs</code> file and the serializer license
+in the protocol project
+except <code>ServerOnly/</code>, <code>obj/</code> and <code>bin/</code>, adds a README saying so and the assembly definition
+<code>WildCat.Protocol.asmdef</code> (from <code>tools/protocol-copy-asmdef.json</code>, no engine references), and
+writes Unity <code>.meta</code> files whose GUIDs are the MD5 of <code>wildcat-protocol:</code> plus the path relative
+to the copy (<code>&quot;&quot;</code> for the folder itself), so running it twice changes nothing. <code>WildCat.Tests/ProtocolSyncTests</code> fails when
+the copy's files or contents differ from the source (ignoring line endings and BOMs), when a
+<code>.meta</code> GUID is not the expected one, when <code>ServerOnly/</code> leaks into the copy, or when the copy does
+not compile on its own as C# 9. The protocol project itself targets netstandard2.1 with
+<code>LangVersion</code> 9 so the server build catches anything Unity 6 would not compile; keep assembly
+attributes in the <code>.csproj</code>, not in <code>.cs</code> files.</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/nooparmygames/WildCat/blob/master/docs/wire-protocol.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

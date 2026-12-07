@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Legacy backend notes: grains, flows, dependencies, known bugs | WildCat Documentation </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Legacy backend notes: grains, flows, dependencies, known bugs | WildCat Documentation ">
+      
+      
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/nooparmygames/WildCat/blob/master/docs/legacy-backend-notes.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="WildCat">
+            WildCat
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="legacy-backend-notes-grains-flows-dependencies-known-bugs">Legacy backend notes: grains, flows, dependencies, known bugs</h1>
+
+<p>This inventory records the backend imported from Apadana on 2026-09-30 and the changes made
+through the migration. The grain and flow descriptions include those changes; the numbered
+bug list retains both open issues and resolved entries so existing references remain useful.</p>
+<p>Use <a href="https://github.com/nooparmygames/WildCat/blob/master/AGENTS.md">AGENTS.md</a> for the current architecture and working rules,
+<a href="gateway.html">the gateway guide</a> for handlers, and <a href="wire-protocol.html">the protocol reference</a>
+for messages. File paths below are relative to <code>backend/</code>. Historical line numbers refer to
+the imported files, and the project table includes their former names.</p>
+<h2 id="projects">Projects</h2>
+<table>
+<thead>
+<tr>
+<th>Project (legacy name)</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>WildCat.Interfaces</code> (<code>Interfaces</code>)</td>
+<td>grain interfaces, state classes, DTOs, helpers (<code>ResourcesUtility</code> builds grain keys)</td>
+</tr>
+<tr>
+<td><code>WildCat.Grains</code> (<code>Collections</code>)</td>
+<td>grain implementations plus the email senders and Roslyn scripting (namespace <code>WildCat.Scripting</code>, was <code>ScriptingAPI</code>)</td>
+</tr>
+<tr>
+<td><code>WildCat.Protocol</code> (<code>Messages</code>)</td>
+<td>the binary wire protocol shared with the Unity SDK: <code>WireCodec</code> plus one file per payload (netstandard2.1 since step 6, one <code>Messages.cs</code> before; namespace was <code>RealtimeServer</code>); the SDK copy is generated by <code>tools/sync-protocol.sh</code></td>
+</tr>
+<tr>
+<td><code>WildCat.Host</code> (<code>Silo</code>)</td>
+<td>the host: silo plus WebSocket gateway in one process; memory or PostgreSQL providers chosen by <code>WildCat:Orleans:Provider</code> (step 5; memory only from step 1 to 4, and the Release build used MongoDB before step 1); seeds developers and games from the <code>WildCat:Seed</code> configuration section (a <code>devsconfig.json</code> file before step 5)</td>
+</tr>
+<tr>
+<td><code>WildCat.Gateway</code> (<code>FrontEnd</code>)</td>
+<td>WebSocket gateway library mapped at <code>/ws</code> by the host, using the silo's <code>IClusterClient</code> (a separate Orleans client process before step 1); since step 6 a transport, a dispatcher and one handler per message (docs/gateway.md), replacing <code>FrontEndServer</code> (one class of over 2,000 lines before step 6; deleted in step 6b)</td>
+</tr>
+<tr>
+<td><code>WildCat.Tests</code> (<code>Tests</code>)</td>
+<td>xUnit on <code>InProcessTestCluster</code> (<code>TestCluster</code> before step 1), one shared cluster per collection</td>
+</tr>
+</tbody>
+</table>
+<p>Environment facts that apply everywhere: every stateful grain injects
+<code>[PersistentState(name, provider)] IPersistentState&lt;T&gt;</code> with a state name of its own
+(<code>WildCat.Grains/GrainStateNames.cs</code>); only <code>LeaderBoard</code> uses the &quot;blob&quot; provider, every other
+grain &quot;Default&quot;. Until the step 5 review the grains derived from <code>Grain&lt;T&gt;</code>, which stores every
+class under the state name &quot;state&quot;; the ADO.NET provider keys rows by service id, grain key and
+state name only, so grain classes sharing a key (Developer and DeveloperStorage, PlayerFriendList
+and PlayerChallengeHandler, a leaderboard and a chunk of another) overwrote each other in
+PostgreSQL. <code>GrainStateNameTests</code> keeps the names unique. The ADO.NET and memory storages write
+JSON with every value, defaults included (<code>SiloBuilderExtensions.WriteDefaultValues</code>, applied to
+the memory storage too since the step 6 review); the Orleans default left out false and 0, so
+values a constructor sets otherwise (a game mode's <code>FinishGameWithOneDisconnect</code>, a
+leaderboard's <code>AcceptBetterScoresOnly</code>) came back wrong after a reactivation.
+<code>WildCat:Orleans:Provider</code> decides what backs
+the storage names &quot;Default&quot;, &quot;blob&quot; and &quot;PubSubStore&quot;: memory storage for <code>Memory</code> (the default,
+also used by the tests), or ADO.NET storage in PostgreSQL for <code>PostgreSQL</code>, which also puts
+clustering and reminders in that database (schema scripts in <code>deploy/postgres</code>). In PostgreSQL
+mode written grain state, Session included, survives a restart. All streams go through one memory
+stream provider, &quot;game&quot;, in both modes, with ids built by <code>WildCat.Interfaces/StreamNames.cs</code> (the
+&quot;SMS&quot; provider before step 1). No grain uses transactions; the 3.4.3 silo called
+<code>UseTransactions()</code> anyway and the port dropped it.</p>
+<h2 id="grain-inventory">Grain inventory</h2>
+<p>Key column: G = Guid, S = string, I = integer, G+S = Guid compound key.</p>
+<table>
+<thead>
+<tr>
+<th>Grain (file)</th>
+<th>Interface, key</th>
+<th>State and features</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Player (Player.cs)</td>
+<td>IPlayer, S (Guid string)</td>
+<td>PlayerState; 10 s heartbeat timer marks Offline after 20 s silence; produces on its PlayerConnection stream</td>
+<td>Account aggregate: create account by device/user+password/email, login variants, email activation and password reset codes, stored ELO score (get/set only), running relay games, pending matches and rejoin, <code>SendDataToConnection</code> push to the gateway; forwards key/value calls to PlayerStorage</td>
+</tr>
+<tr>
+<td>PlayerCreator</td>
+<td>IPlayerCreator, I</td>
+<td>stateless worker</td>
+<td>allocates a new Guid account id and calls <code>IPlayer.CreateAccountWith*</code></td>
+</tr>
+<tr>
+<td>PlayerStorage</td>
+<td>IPlayerStorage, S &quot;gameKey_playerId[_file]&quot;</td>
+<td>PlayerStorageState</td>
+<td>private and public key/value store per player per game (it set the global <code>JsonConvert.DefaultSettings</code> until step 4)</td>
+</tr>
+<tr>
+<td>PlayerInventory</td>
+<td>IPlayerInventory, S &quot;g_p_[name_]inv&quot;</td>
+<td>PlayerInventoryState in its own grain storage (a JSON blob in PlayerStorage before step 4)</td>
+<td>add/set/buy/consume/remove items, packages, timed unlock chests</td>
+</tr>
+<tr>
+<td>PlayerFriendList</td>
+<td>IPlayerFriendList, G+S</td>
+<td>FriendListState; produces on the FriendEvents stream for (gameKey, playerId); the <code>[AlwaysInterleave]</code> on its status setters was ignored by 3.x and removed in the port, and since the step 6 review sits on <code>IPlayerFriendList.SetFriendStatus</code></td>
+<td>invite handshake, friend list with public data and presence fan-out</td>
+</tr>
+<tr>
+<td>PlayerChallengeHandler</td>
+<td>IPlayerChallengeHandler, G+S</td>
+<td>PlayerChallengesState; produces on the ChallengeEvents stream for (gameKey, playerId)</td>
+<td>direct 1v1 challenges; on accept creates a RelayServerGame with the default mode</td>
+</tr>
+<tr>
+<td>Session</td>
+<td>ISession, G</td>
+<td>SessionState, written on initialize, user binding and end; touches write at most once a minute (not persisted before step 4; kept across restarts in PostgreSQL mode)</td>
+<td>bearer ticket: developer and game binding, user binding after login, <code>Touch()</code> and <code>TouchAndGetInfo()</code> refresh <code>LastCallTime</code>, 60 min idle expiry</td>
+</tr>
+<tr>
+<td>Developer</td>
+<td>IDeveloper, G</td>
+<td>DeveloperState</td>
+<td>publisher account: PBKDF2 password hash (SHA1 before step 4), developer secret, game registry, <code>InitializeSession(gameKey)</code> creates the ticket</td>
+</tr>
+<tr>
+<td>DeveloperManager</td>
+<td>IDeveloperManager, S (&quot;main&quot;)</td>
+<td>DeveloperManagerState</td>
+<td>email to developer key index</td>
+</tr>
+<tr>
+<td>DeveloperStorage</td>
+<td>IDeveloperStorage, G</td>
+<td>DeveloperStorageState</td>
+<td>publisher key/value data; writes, removes and the server-to-server read (<code>GetStringForDeveloper</code>) require the developer secret</td>
+</tr>
+<tr>
+<td>RelayServerMatchMaker</td>
+<td>ICustomMatchMaker, G+S (gameKey + mode name)</td>
+<td>in-memory, <code>[Reentrant]</code>, 3 s timer</td>
+<td>the only matchmaker, with time-based criteria relaxation (see flows)</td>
+</tr>
+<tr>
+<td>RelayServerGame</td>
+<td>IRelayServerGame, G+S (matchId + gameKey)</td>
+<td>RelayServerGameState</td>
+<td>match membership, status, game and player properties (10 KB cap), relays opaque byte[] to other players through <code>IPlayer.SendDataToConnection</code></td>
+</tr>
+<tr>
+<td>GameModeManager</td>
+<td>IGameModeManager, G</td>
+<td>GameModeManagerState</td>
+<td>CRUD for GameMode (min/max players, finish on one disconnect, criteria list)</td>
+</tr>
+<tr>
+<td>LeaderBoard</td>
+<td>ILeaderBoard, S &quot;{gameKey}<em>L</em>{name}&quot;</td>
+<td>LeaderBoardState on provider &quot;blob&quot;; full sorted list in memory, chunks in LeaderBoardStorage</td>
+<td>add score, top, around me, rank, rewards</td>
+</tr>
+<tr>
+<td>LeaderBoardStorage</td>
+<td>ILeaderBoardStorage, S &quot;{boardKey}#{index}&quot; (<code>ResourcesUtility.GetLeaderBoardChunkKey</code>; the index followed the board key without a separator before the step 5 review)</td>
+<td>LeaderBoardStorageState</td>
+<td>one chunk of entries</td>
+</tr>
+<tr>
+<td>Item, PackageContainer</td>
+<td>IItem, IPackageContainer, S</td>
+<td>ItemState, PackageContainerState</td>
+<td>catalog definitions; random drops not implemented</td>
+</tr>
+<tr>
+<td>ResourceManager</td>
+<td>IResourceManager, S</td>
+<td>ResourceManagerState</td>
+<td>registry of named resources per game (leaderboards, scripts); can emit a C# constants class for SDKs</td>
+</tr>
+<tr>
+<td>ScriptEventCompiler</td>
+<td>IScriptEventCompiler, S &quot;{gameKey}<em>G</em>{event}&quot;</td>
+<td>ScriptEventState</td>
+<td>validates and stores a developer's C# event script and the diagnostics of the last Initialize or Edit (<code>GetDiagnostics</code>)</td>
+</tr>
+<tr>
+<td>ScriptEventRunner</td>
+<td>IScriptEventRunner, G+S</td>
+<td>stateless</td>
+<td>runs a script for the player in its key with <code>Globals { args, WildCat }</code>, compiling through the silo's <code>ScriptCache</code></td>
+</tr>
+<tr>
+<td>TimeService</td>
+<td>ITimeService, G</td>
+<td>stateless worker, reentrant</td>
+<td>server time as a culture-dependent string</td>
+</tr>
+<tr>
+<td>CustomIDToAccountIDMap, EmailToAccountIdMap, UserIdToAccountIdMap, NameToAccountIdMap</td>
+<td>S</td>
+<td>small state each</td>
+<td>first-writer-wins uniqueness claims mapping device id, email, user name and display name to an account</td>
+</tr>
+</tbody>
+</table>
+<p>Non-grain classes: the email senders (step 5: <code>IEmailSender</code> in WildCat.Interfaces,
+<code>SmtpEmailSender</code> and <code>LoggingEmailSender</code> in WildCat.Grains, texts in
+<code>Resources/EmailTexts.resx</code>; before that <code>EmailSenderUtility</code> sent through hardcoded SMTP settings
+only in <code>MASTER</code> builds and printed the code otherwise), <code>PasswordHasher</code> (PBKDF2 for player and
+developer passwords, step 4), <code>ScriptCompilationUtility</code> and <code>WildCat.Scripting.WildCatScriptApi</code>
+(the script sandbox, <code>ScriptingAPI.Apadana</code> before step 3). Step 2 removed <code>PlayfabManager</code> (the
+DI singleton wrapping the PlayFab APIs), <code>HttpClientUtility</code> and <code>ApadanaAPI</code> (an older, unused
+script API). Step 4 removed <code>JSONSerializer.cs</code> (Newtonsoft settings with <code>TypeNameHandling.All</code>
+and grain reference converters, used only by PlayerStorage).</p>
+<h2 id="flows">Flows</h2>
+<p>Session: client sends developer key and game key; <code>Developer.InitializeSession</code> checks the game
+belongs to the developer, creates a Guid ticket and initializes <code>ISession(ticket)</code>, which starts
+the idle clock; the gateway then calls <code>Touch()</code>. Login binds the user id to the session, sets
+presence, starts the heartbeat timer. Every gateway request carries the ticket; for API calls
+and relay traffic alike the gateway calls <code>TouchAndGetInfo()</code>, which throws if the session is
+not initialized or has been idle for more than 60 minutes (<code>SessionExpiredException</code>; the
+expired session clears its state), then refreshes <code>LastCallTime</code> and returns the developer key,
+game key and user id that scope everything. Before step 4 the touch ran before the check, so
+the expiry never fired on this path. Logout or disconnect ends the session. Before step 2 these
+calls also counted API calls and relay messages and flushed the counts to <code>AccountingSystem</code> for
+billing.</p>
+<p>Matchmaking: the gateway calls <code>ICustomMatchMaker(gameKey, modeName).FindMatch(player, skill, waitTime, cancellationToken)</code>. The matchmaker loads the current GameMode on each matching pass
+(or the default two-player mode), parks a
+TaskCompletionSource per waiting player and every 3 s recomputes each player's criteria index
+(the latest criterion whose start time has passed), times players out, and groups players whose
+skill distance is within the current threshold, requiring MinPlayers-1 opponents when
+<code>IsMinPlayersEnough</code> else MaxPlayers-1. On a match it creates <code>IRelayServerGame(Guid.NewGuid(), gameKey)</code>, calls <code>StartGame</code>, and resolves every waiting task. The gateway's FindMatch handler
+then joins the requesting player with <code>PlayerStarted</code> as an explicit step (the legacy gateway did
+it under a TODO to make it not automatic; the SDK has no separate join message) and answers
+with the match id and players. It caps the wait at 20 s so the matchmaker answers within the
+30 s grain call timeout. Closing the socket or replacing its login cancels its searches. A
+cancellation during match creation retires the incomplete match and preserves the other
+players' searches. The matchmaker checks the captured login ticket so a newer login on another
+gateway also invalidates the old search. Joining validates that ticket in the Player grain,
+which serializes it with login changes. Challenges bypass the matchmaker and create the game directly.</p>
+<p>Relay: the backend never parses game payloads. <code>SendToAllBut(player, channel, bytes)</code> forwards
+a frame from an InGame player (anything else is dropped since the step 6 review) to every other
+InGame player via <code>IPlayer.SendDataToConnection</code>, which publishes a
+<code>PlayerConnectionMessage</code> on the player's PlayerConnection stream; the gateway node
+holding the socket is subscribed and writes the bytes out. Channel 0 carries system events
+(player added, removed, rejoined, rejoin sync, property changed, game finished). Statuses:
+Started, SomeJoined, AllJoined, SomeFinished, AllFinished, FinishedWithDisconnect. Disconnect
+either finishes the game (<code>FinishGameWithOneDisconnect</code>) or marks the player Disconnected so
+they can rejoin through <code>GetPendingMatches</code> and <code>RejoinMatch</code>.</p>
+<p>Script events: a developer stores a C# method per event. <code>ScriptCompilationUtility</code> prepends a
+generated call line and compiles with Roslyn (C# 12, globals type <code>Globals</code>). Since step 9:
+<code>ScriptValidator</code> binds every node with the semantic model and rejects any type or member off
+its whitelist (primitives, script-declared types, <code>WildCatScriptApi</code>, the leaderboard result
+types, basic collections, LINQ, <code>StringBuilder</code>, <code>Math</code>, <code>Random</code>, message-only exceptions,
+awaiting tasks) plus lock, async void, static fields, records, anonymous types, finalizers,
+unsafe code and <code>#r</code>/<code>#load</code>; diagnostics come back as <code>ScriptDiagnostic</code> with lines relative
+to the developer's script. <code>ScriptGuardRewriter</code> then inserts <code>ScriptGuard</code> calls into every
+loop body, goto, method, lambda, accessor and instance field initializer, and wraps every
+sequence handed to a library method or constructor (and every query expression source) in a
+guarded enumerator, so a run stops itself with <code>ScriptTimeoutException</code> at its deadline
+(<code>ScriptOptions.Timeout</code>, 3 s) and with <code>ScriptRecursionLimitException</code> before the stack runs
+out. Scripts run on <code>ScriptWorkerPool</code>, a dedicated pool of threads, through <code>ScriptExecutor</code>,
+which also refuses new runs of a game that has too many runs still going past their limit (see
+bug 15 for what the guards cannot stop). Compiled scripts are cached per silo
+by (game, event, script hash), bounded to 500 entries. Scripts get <code>args</code> (from the client,
+untrusted) and a <code>WildCat</code> object (a <code>WildCatScriptApi</code>) with private data of the calling player
+only, public data of any player (read only), time, leaderboard read/write (count clamped to 20),
+inventory grants (<code>AddInventoryItems</code>, <code>SetInventoryItems</code>, at most 1,000,000 per item per
+call), publisher data, and JSON helpers; each call checks that the session belongs to the
+calling player and the event's game, and is marshalled back onto the grain scheduler.</p>
+<h2 id="external-dependencies">External dependencies</h2>
+<ul>
+<li>PostgreSQL (step 5): Npgsql with the Orleans ADO.NET clustering, persistence and reminders
+packages, used when <code>WildCat:Orleans:Provider</code> is <code>PostgreSQL</code>; the connection string is
+<code>ConnectionStrings:WildCat</code>. The Orleans schema scripts are vendored in <code>deploy/postgres</code>.
+MongoDB, which the legacy Release build used, went away in step 1.</li>
+<li>SMTP: <code>SmtpEmailSender</code> (System.Net.Mail), from Player activation and password reset, set up
+under <code>WildCat:Email</code>. Without an SMTP host and sender address the host registers
+<code>LoggingEmailSender</code>, which logs the code instead. The legacy credentials were removed at copy
+time.</li>
+<li>Roslyn scripting: Microsoft.CodeAnalysis.CSharp.Scripting (5.0.0 since the port, 3.10 before).</li>
+</ul>
+<p>Removed in step 2: PlayFab (<code>PlayFabAllSDK</code>; it backed PlayerStorage with entity files, set the
+Player key format, validated provider logins and sent push notifications from TimedExecuter)
+and CafeBazaar (receipt verification in IAPVerification). Nothing replaces either.</p>
+<h2 id="known-bugs-ordered-by-severity">Known bugs, ordered by severity</h2>
+<p>Security:</p>
+<ol>
+<li>Fixed in step 4: <code>FrontEndServer.ProcessUserMessage</code> relayed the raw frame, including the
+sender's session ticket; relayed frames are now rebuilt without the ticket, payload unchanged.</li>
+<li>Fixed in step 4: clients granted themselves items (Add/Set inventory) and set their own
+scores; the gateway now rejects 28, 111 and 113 with error 1, and scripts grant through
+<code>WildCatScriptApi.AddInventoryItems</code>, <code>SetInventoryItems</code> and <code>SetScoreInLeaderBoard</code>.</li>
+<li>Removed in step 2: <code>Player.LoginWithProvider</code> never checked the returned PlayFab id and
+trusted other provider names; the whole provider login family is gone.</li>
+<li>Fixed in step 4: <code>GetPublisherDataRequest_S</code> ignored the developer secret and
+<code>DeveloperStorage.Remove*</code> skipped it; the gateway now calls <code>GetStringForDeveloper</code>, the
+removes take the secret, and secrets are compared in constant time.</li>
+<li>Fixed in step 4: <code>CreateNewAccountRequest</code> never checked the session and
+<code>CreateEnvironmentRequest</code> was unauthenticated; account creation now validates the session
+and the CreateEnvironment handler is gone (the host seeds developers and games from the
+<code>WildCat:Seed</code> configuration section, which replaced <code>devsconfig.json</code> in step 5).</li>
+<li>Fixed in step 9: scripts could read and write any player's private data by id; private data
+is now limited to the player the script runs for, and the session must belong to that player
+and the event's game.
+Fixed in step 4: passwords (client MD5, then unsalted SHA1) now travel plain over TLS and
+are stored as salted PBKDF2-SHA512; activation and reset codes use <code>RandomNumberGenerator</code>;
+PlayerStorage no longer sets <code>TypeNameHandling.All</code> process wide, and PlayerInventory has
+its own grain storage (items survive reactivation). After review: the PBKDF2 work runs on
+the thread pool (<code>PasswordHasher.HashAsync</code>/<code>VerifyAsync</code>) instead of holding the Player or
+Developer grain for about 200 ms per call, and <code>IDeveloper.IsPasswordCorrect</code> is read only;
+the gateway limits sign-in requests (76, 78, 80, 82) per connection with a token bucket
+(<code>Gateway:AuthAttemptBurst</code>, <code>Gateway:AuthAttemptsPerMinute</code>); and the activation code, which
+used to stay in place after activation and also worked as a permanent password reset code,
+is now kept apart from the reset code, used up on success, expires after 30 minutes and is
+dropped after 5 wrong codes (no message re-sends an activation code yet).</li>
+<li>Gateway: no origin check, <code>AllowedHosts *</code>, HTTPS redirection commented out, a fixed 2 MB
+reassembly buffer per connection that throws above 2 MB.
+Fixed in step 4 (limits and origins): <code>Gateway:MaxMessageBytes</code> (default 1 MiB) closes the
+socket with MessageTooBig, and <code>Gateway:AllowedOrigins</code> answers an unlisted Origin with 403
+(empty accepts any). <code>AllowedHosts *</code> and no HTTPS redirection stay on purpose: deployments
+override hosts, TLS terminates at the proxy, and the host honors forwarded headers.</li>
+</ol>
+<p>Correctness:
+8. Fixed in step 4: disconnect cleanup never ran (the connection entry was removed before the
+lookup, and an abrupt close skipped the callback); <code>ReceiveMessages</code> now always runs it, and
+<code>PlayerDisconnected</code> unsubscribes the player's streams, clears the player mapping only if it
+still points at this connection, and tells the player grain with that login's ticket.
+After review: a login and the disconnect cleanup of the same socket take a per-connection
+lock, so a socket that closes while a login is in flight no longer leaves that login bound
+to the dead socket (the login sees the socket gone and tells the player grain it
+disconnected); logging in as another player on the same socket tells the first player it
+disconnected; and <code>Player.Logout</code> ends its session only while that session is still bound
+to the player, since a socket that switches players keeps its session.
+9. Fixed in step 4: <code>Session</code> was never persisted, so any deactivation or restart dropped every
+session; it now writes state on initialize, user binding and end, and touches at most once a
+minute.
+10. <code>RelayServerGame</code>: a <code>Select</code> with side effects in the disconnect-finish path is never
+enumerated, so the other players stay InGame in a match that finished with a disconnect.
+Fixed in step 6b: the game mode is kept in state (<code>RelayServerGameState.Mode</code>; it lived in a
+field, so a reactivated match threw NullReferenceException on the next disconnect or finish);
+property setters, disconnects and finishes write state; the property size limit is counted
+from the stored values (a private running total that the JSON storage did not keep); a player
+property could never be set (the state replaced the whole dictionary and then threw
+KeyNotFoundException); the setters return false when a value does not fit instead of
+silently storing nothing; <code>GetPlayerData</code> throws <code>GameNotRunningException</code> (&quot;You are not a
+player in this match.&quot;) for a player who is not in the match, and <code>PlayerFinished</code> looks the
+player up before changing the match state; setting a match property needs a player of the
+match; <code>PlayerRejoined</code> refuses a finished match instead of setting it back to SomeJoined.
+Fixed after step 6 review: the side effect of that <code>Select</code> is a loop now, so a disconnect
+that ends the match marks every other player Finished; a finished match stays finished
+(<code>PlayerStarted</code> refuses it, <code>PlayerFinished</code> only tells the player to drop it, and
+<code>PlayerDisconnected</code> changes nothing and returns true); only a Disconnected player can
+rejoin and a player who left cannot start again (both used to put a player back InGame
+whose own state no longer listed the match); only an InGame player can relay (an outsider
+who knew the match id, or a player who had left, could); property keys count against the
+10 KB limit and are at most 128 characters (keys did not count, so a few calls with 1 MB
+keys stored, broadcast and resent megabytes); a push that fails is logged and reaches that
+player only instead of failing <code>PlayerFinished</code>, <code>PlayerStarted</code> or <code>PlayerDisconnected</code>
+halfway; GamePlayerAddedEvent (9) carries the account id instead of the display name; and
+the memory storage writes default values too (a mode with <code>FinishGameWithOneDisconnect</code>
+false came back true after a deactivation in Memory mode).
+11. <code>LeaderBoard.CreateList</code> indexes an empty list (any board with chunks fails to activate);
+partial chunks are never persisted; chunks are never cleared.
+Fixed: activation appends the chunk reads to the task list, score writes include the final
+partial chunk, and finishing clears both stored chunks and the active list. Score sorting
+uses <code>CompareTo</code> so the full integer range ranks correctly.
+12. Removed in step 2: <code>DeveloperInvoiceCollection.GenerateInvoicesIfNeeded</code> looped forever;
+invoices are gone with billing.
+13. Removed in step 2: <code>TimedExecutionManager</code> had broken DateTime keys and an A to B to A
+deadlock with the executer; the TimedExecuter subsystem is gone.
+14. <code>RelayServerMatchMaker</code> (and the <code>MatchMaker</code> removed in step 2) uses <code>.Seconds</code>/<code>.Minutes</code>
+instead of <code>TotalSeconds</code> (waits capped at 60 s), never resolves the parked task on
+<code>RemoveDisconnectedPlayer</code>, and holds the grain call open longer than the 30 s response
+timeout. It also throws when the first criterion start time is not 0. Since step 6b the
+gateway caps a FindMatch wait at 20 s, so the call returns before the timeout.
+Fixed: elapsed time uses the full duration, disconnect removal completes the waiting task,
+and the gateway passes cancellation from its socket and login. Matching refreshes mode rules
+on every pass and computes unsigned skill differences in a signed 64-bit value. The admin
+API requires the first criterion to start at zero.
+15. Fixed in step 9: <code>ScriptCompilationUtility.RunScript</code> called <code>Thread.Abort</code>
+(PlatformNotSupported on .NET 5+; the port abandoned the thread, so a runaway script kept
+running), raced on a placeholder task so every call waited the full 3 s, kept a
+non-thread-safe static per-silo cache (multi-silo clusters got KeyNotFound) and ignored
+compile diagnostics. Scripts now stop themselves through the inserted guard calls, a fast
+run returns at once, the cache is thread safe and filled from the compiler grain on any
+silo, and compile errors reject the script. After review: library loops over sequences
+(<code>Enumerable.Repeat(1, int.MaxValue).Sum()</code>, <code>new HashSet&lt;int&gt;(sequence)</code>, query
+expressions) stop at the deadline too, because every sequence handed to library code is
+wrapped in a guarded enumerator; scripts run on a dedicated worker pool
+(<code>ScriptOptions.WorkerThreads</code>, one thread per processor by default) instead of the shared
+thread pool; and a game with more than <code>ScriptOptions.MaxOverdueRunsPerGame</code> (2) runs still
+going after their time limit gets <code>ScriptThrottledException</code> for new runs until they finish.
+Limits that remain: a single library call that neither calls back into script code nor
+reads a guarded sequence runs until it returns (huge allocations such as
+<code>new int[500_000_000]</code> or <code>new string('x', int.MaxValue)</code>, string operations on huge
+strings, sorting a large collection, passes over large in-memory collections), memory is not
+capped, and Roslyn script assemblies are never unloaded. Such a run holds one worker thread,
+never a thread-pool thread.
+16. <code>Player.RejoinMatch</code> calls <code>game.PlayerRejoined</code>, which calls back into the same player.
+That worked on 3.4.3 only because call chain reentrancy was on by default there
+(<code>SchedulingOptions.AllowCallChainReentrancy = true</code>); Orleans 10 dropped the option, so the
+port restores it with <code>CallChainReentrancyFilter</code> until the cycles get targeted
+<code>RequestContext.AllowCallChainReentrancy()</code> calls. Since step 6b the gateway's RejoinMatch
+calls <code>PlayerRejoined</code> directly, which leaves no cycle on that path (<code>IPlayer.RejoinMatch</code>
+still has it). <code>SetEloScore</code> does not persist. (Step 2
+removed <code>CalculateELO</code>, which treated a draw as a loss, and <code>AddPlayerProvider</code>, which
+allowed one account per provider name.) Fixed in step 4: <code>Disconnected</code> ignored the login
+ticket, so a stale connection logged out a newer session; it now ignores a ticket that is
+not the current login's. A login on a new session also ends the player's previous session,
+whose ticket used to keep acting as the player until it idled out.
+Fixed after step 6 review, the cycles that two independent calls close, which the filter
+cannot help: <code>IPlayer.SendDataToConnection</code> is <code>[AlwaysInterleave]</code> (it only publishes), so
+both players of a match disconnecting at once, or <code>GetPendingMatches</code> while the match
+relays to the player, no longer deadlock until the 30 s timeout; <code>IPlayer.GameFinished</code> is
+<code>[OneWay]</code>, so <code>PlayerFinished</code> no longer waits on a player whose <code>Disconnected</code> waits on
+the match; <code>PlayerStarted</code> no longer asks the player for its name. <code>Disconnected</code> goes on to
+the logout when a match fails (it drops a match that does not know the player).
+17. <code>PlayerInventory</code>: rollback copies a reference (no-op); <code>Unlock()</code> on the main inventory
+calls itself; <code>throw ex</code> loses stacks.
+18. <code>PlayerFriendList</code>: <code>GetSentInvitations</code> returns received; <code>InvitationAccepted</code> calls
+<code>First</code> before its null check; <code>SetFriendStatus</code> throws on asymmetric lists and can fail
+logins. <code>PlayerChallengeHandler</code> never persists sends and accepts; two simultaneous
+challenges deadlock.
+Fixed in step 6b, with the friend and challenge handlers: <code>GetSentInvitations</code> returns the
+sent invitations; accepting without an invitation, inviting yourself or a friend throw
+<code>FriendListException</code> (client texts, answered with code 1) instead of
+InvalidOperationException from <code>First</code>; <code>SetFriendStatus</code> ignores a one-sided entry; a
+repeated invitation is listed once (the duplicate check compared the receiver, always the
+player itself) but still pushed. <code>PlayerChallengeHandler</code> writes its state on send, receive
+and accept; only a pending challenge can be accepted (accepting twice started a second
+match), and a missing one throws <code>ChallengeNotFoundException</code>; a timed-out one leaves both
+lists; denying reaches the challenger only when a challenge to the denier was pending (any
+player could push ChallengeDeniedEvent to any other); only a pending, unexpired challenge
+counts as &quot;requested you as well&quot; (after one challenge the other player could never
+challenge back); a new challenge to the same player replaces the pending one; sent entries
+keep their data; request times are UTC. Two simultaneous challenges still deadlock until
+the call timeout.
+Fixed after step 6 review: <code>IPlayerFriendList.SetFriendStatus</code> is <code>[AlwaysInterleave]</code>, so
+<code>GetFriends</code> while a friend's status changes (list A to player B to list B to list A) and
+two friends changing status at once no longer deadlock.
+19. Removed in step 2: <code>PlayfabManager</code> had an endless retry loop ending in
+<code>Environment.Exit(1)</code>, a wrong ticket check and an unsafe HashSet; PlayFab is gone.
+20. <code>NameToAccountIdMap.SetId</code> is never called, so name lookups always return null.
+21. Gateway: LeaveGame response always throws (empty ticket assert); SessionRequired error goes to
+a stream nobody subscribes to; GetPlayerChallenges puts received into sent;
+<code>GetFriendsRequestMessage</code> deserializes into an empty array (the deserializers with null
+lists were card-game messages removed in step 2); <code>LogError(eventId, &quot;text&quot;, exception)</code>
+everywhere loses stack traces; copy-pasted log messages; recursive retries with a 50 ms
+delay on non-idempotent operations; unawaited <code>OnDataReceived</code> so messages from one socket
+run concurrently and out of order. Fixed in step 4: the email activation and authenticate
+handlers call <code>Touch()</code> inside their try, so a bad ticket gets an error response instead of
+an escaping exception. After review, the SessionRequired error and every failed check of the
+header ticket (not a Guid, unknown, ended or expired session, no player logged in) are
+answered with an ErrorMsg on the connection, with the request id, instead of throwing out of
+the dispatcher and sending nothing; expected session errors are logged at Information
+without a stack trace. <code>SessionExpiredException</code>, <code>SessionNotInitializedException</code> and
+<code>InvalidGameException</code> moved from <code>WildCat.Grains/Session.cs</code> to <code>WildCat.Interfaces</code> so the
+gateway can catch them by type, and carry real messages. <code>RemoveInventoryItemRequest</code> looked
+the items up with <code>GetGrain&lt;IInventoryItem&gt;</code>, which two grain classes implement, so it threw
+every time; it now names the item class and answers error code 1 when the player does not
+hold the items instead of reporting success.
+Fixed in step 6: messages from one socket are handed to the dispatcher in order and every
+handler is awaited inside a try/catch (requests run concurrently, at most
+<code>Gateway:MaxConcurrentRequests</code> per connection; game messages are relayed in order by one
+worker per connection, without the relay's recursive retries); answers no longer copy the
+request header, which also fixes the LeaveGame answer; <code>GetFriendsRequestMessage</code> decodes
+its keys; the ported Session and Auth handlers log with the exception as the exception
+argument and answer unexpected exceptions with &quot;Internal error&quot; instead of the raw message.
+The rest (GetPlayerChallenges, the log calls and retries in the other groups) goes with
+roadmap step 6b.
+Fixed in step 6b for matches, leaderboards and inventory: the handlers answer expected
+failures with code 1 and a fixed text (unexpected ones with &quot;Internal error&quot;), LeaveGame
+without a game target gets an answer, the LeaveGame retries are gone, and FindMatch and
+LeaveGame answer on the connection instead of through the PlayerConnection stream.
+Fixed in step 6b for friends and challenges (88-99, 17-25, 161/162): GetPlayerChallenges
+lists received challenges under received; the retries and the raw exception texts are gone;
+unknown account ids get &quot;Player not found.&quot; (they used to create invitations and challenges
+for accounts nobody had created); challenging yourself is refused; invitations by email
+look the address up in lower case like the logins do.
+22. Fixed in step 4: the gateway's default branch handed every message id without a handler to
+the relay, which forwarded it to the other players whenever it had a game target and a
+session. A match participant could therefore send ids up to <code>HighestInternal</code>, such as 10
+GameFinishedEvent, 128 MatchPropertyChangedEvent or a response carrying a guessed request
+id, and the opponents' SDKs would take them as coming from the server. Only ids above
+<code>HighestInternal</code> are relayed now; any other unhandled id is answered with an ErrorMsg
+(error code 1, &quot;Unsupported message type&quot;) and dropped.</p>
+<p>Fixed in step 3 (old -&gt; new; enum values did not change):</p>
+<ul>
+<li>Files: <code>iPlayer.cs</code> -&gt; <code>IPlayer.cs</code>, <code>iLeaderBoard.cs</code> -&gt; <code>ILeaderBoard.cs</code>,
+<code>uNetMessages.cs</code> -&gt; <code>Messages.cs</code> (both protocol copies), and in WildCat.Tests
+<code>UNetMsgSerializationTests.cs</code> -&gt; <code>MessageSerializationTests.cs</code> and <code>TimServiceTests.cs</code> -&gt;
+<code>TimeServiceTests.cs</code> (classes too).</li>
+<li>Types, with their files: <code>IleaderBoardStorage</code> -&gt; <code>ILeaderBoardStorage</code>,
+<code>AuthenticationExtentions</code> -&gt; <code>AuthenticationExtensions</code>, <code>IGrantableResorce</code> -&gt;
+<code>IGrantableResource</code>, <code>UNetConnectionDataTransferMessage</code> (in <code>IUNetConnectionObserver.cs</code>) -&gt;
+<code>PlayerConnectionMessage</code> (in <code>PlayerConnectionMessage.cs</code>).</li>
+<li>Grain classes, now named like their interfaces: <code>EmailAccountMapId</code> -&gt; <code>EmailToAccountIdMap</code>,
+<code>NameAccountIdMap</code> -&gt; <code>NameToAccountIdMap</code>, <code>UserAccountIdMap</code> -&gt; <code>UserIdToAccountIdMap</code>.</li>
+<li>Members: <code>LoginType.UserWithPassowrd</code> -&gt; <code>UserWithPassword</code>,
+<code>GetInventoryUnlockTimeResquest</code> -&gt; <code>GetInventoryUnlockTimeRequest</code>,
+<code>ResendActivaitonResponse</code> -&gt; <code>ResendActivationResponse</code>, <code>SetPresenseStatus</code> -&gt;
+<code>SetPresenceStatus</code>, <code>AutomaticallyConsummed</code> -&gt; <code>AutomaticallyConsumed</code>.</li>
+</ul>
+<p>The Persian activation email template (<code>EmailSenderUtility.EMAIL_TEXT</code>) was replaced in step 5 by
+English texts in <code>WildCat.Grains/Resources/EmailTexts.resx</code>; translations go in satellite <code>.resx</code>
+files. The Persian comments in <code>IIAPVerificationManager.cs</code> went with CafeBazaar in step 2.</p>
+<h2 id="removed-in-step-2">Removed in step 2</h2>
+<ul>
+<li>PlayFab: <code>PlayfabManager</code>, <code>IBackendStorageServer</code>, every PlayFab branch in Player,
+PlayerStorage, PlayerFriendList and PlayerChallengeHandler, the <code>titleId|playfabId</code> key format,
+the provider login family (<code>IPlayer.LoginWithProvider</code>, <code>AddPlayerProvider</code>,
+<code>CreateAccountWithProvider</code>, <code>GetPlayerProviderAccounts</code>,
+<code>IPlayerCreator.CreateAccountWithProvider</code>, <code>PlayerState.Providers</code>), <code>LoginType.Custom</code> and
+<code>InvitationType.PlayfabId</code>.</li>
+<li>CafeBazaar: <code>IAPVerification</code>, <code>IAPVerificationManager</code>, <code>HttpClientUtility</code>, messages 40/41
+(VerifyStoreReceipt) and 60/61 (AddCafePackageData).</li>
+<li>Billing: <code>AccountingSystem</code>, <code>DeveloperInvoiceCollection</code>, <code>InvoiceUtility</code>,
+<code>Developer.GetAccountingInfo</code> and the Session call and message counters.</li>
+<li>Dead code: <code>ApadanaAPI</code>; <code>Game</code>, <code>MatchMaker</code>, <code>IGame</code>, <code>IMatchMaker</code> and the Player code that
+only served them (Player keeps <code>GetEloScore</code>/<code>SetEloScore</code>); the TimedExecuter subsystem and
+its startup call; <code>RelayServerGame.ReceivePlayerData</code>; the gateway's <code>gameServerConnections</code>;
+the Login, Logout, GameCreated and GameDestroyed connection event types;
+<code>IPlayerAchievementManager</code>, <code>IPlayerQuestManager</code>, <code>IPlayerGroup</code> and <code>StorageBase</code> (no
+implementations); the card-game key helpers in <code>ResourcesUtility</code>; and the message types and
+classes for UBC purchases, decks, quests, achievements, leagues, tournaments, store data, main
+data, guilds and the old login and account calls. Message ids that survived did not change
+(see docs/wire-protocol.md).</li>
+</ul>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/nooparmygames/WildCat/blob/master/docs/legacy-backend-notes.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

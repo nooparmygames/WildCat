@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Changelog | WildCat Documentation </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Changelog | WildCat Documentation ">
+      
+      
+      <link rel="icon" href="../../../favicon.ico">
+      <link rel="stylesheet" href="../../../public/docfx.min.css">
+      <link rel="stylesheet" href="../../../public/main.css">
+      <meta name="docfx:navrel" content="../../../toc.html">
+      <meta name="docfx:tocrel" content="../../../docs/toc.html">
+      
+      <meta name="docfx:rel" content="../../../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/nooparmygames/WildCat/blob/master/unity-sdk/Packages/com.noopsoftworks.wildcat/CHANGELOG.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../../../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../../../index.html">
+            <img id="logo" class="svg" src="../../../logo.svg" alt="WildCat">
+            WildCat
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="changelog">Changelog</h1>
+
+<p>Before 1.0.0, minor versions may break the API.</p>
+<h2 id="020---2026-12-02">[0.2.0] - 2026-12-02</h2>
+<ul>
+<li>Default to the schema-based <code>/ws/v2</code> gateway. Existing <code>/ws</code> URLs keep using the legacy
+format. Set <code>WireFormat</code> explicitly for custom gateway or proxy paths.</li>
+<li>Add compiled module calls and typed view subscriptions to the Unity client.</li>
+<li>Target Unity 6.6; the development project selects 6000.6.5f1.</li>
+<li>Run Web connection timeouts, heartbeats and reconnection on a frame-driven scheduler.
+Browser clients preserve Unity's synchronization context and wake their writer without
+thread-pool work. <code>WildCatBehaviour</code> configures this automatically; custom Web clients
+supply and pump <code>PumpedConnectionScheduler</code>.</li>
+<li>Add a repeatable Web integration scene and a headless Chrome runner.</li>
+</ul>
+<h2 id="010---2026-09-30">[0.1.0] - 2026-09-30</h2>
+<p>The first release as a UPM package for Unity 6, replacing the <code>Assets/Backend</code> SDK
+(<code>BackendPlatform</code>) of the Apadana era. See the migration table in README.md.</p>
+<h3 id="added">Added</h3>
+<ul>
+<li><code>WildCatClient</code> with one Task-based client per feature: <code>Session</code>, <code>Auth</code>, <code>Profile</code>,
+<code>CloudData</code>, <code>Friends</code>, <code>Challenges</code>, <code>Matchmaking</code>, <code>Matches</code>, <code>Relay</code>, <code>Leaderboards</code>,
+<code>Inventory</code>, <code>Scripts</code> and <code>ServerTime</code>.</li>
+<li><code>WildCatConnection</code>: a thread-safe transport with a single writer, request/response matching
+by request id, a timeout per request (15 seconds by default), a heartbeat every 10 seconds
+with round trip time measurement, and automatic reconnection with exponential backoff (1 to 30
+seconds, with jitter) that resumes the session and the login (giving up only when the server
+refuses it with error code 1 or 2). Session state is applied on the network thread as each
+answer arrives, so a late pump cannot undo a reconnection or a disconnect.</li>
+<li>Send limits: outgoing messages above <code>MaxMessageBytes</code> (1 MiB) fail with ArgumentException
+before they are sent, the send queue is bounded (<code>MaxQueuedMessages</code>, <code>MaxQueuedBytes</code>; a full
+queue fails requests with <code>WildCatErrorCodes.SendQueueFull</code>), and requests that timed out while
+queued are not sent.</li>
+<li>Errors as exceptions: <code>WildCatException</code> (server error code and text, including the gateway's
+ErrorMsg refusals), <code>TimeoutException</code>, <code>WildCatDisconnectedException</code>.</li>
+<li><code>IMainThreadDispatcher</code> lets applications control where callbacks run. <code>WildCatBehaviour</code>
+pumps a <code>QueuedDispatcher</code> so events and Task
+completions run on Unity's main thread.</li>
+<li>Calls for password recovery and activation codes: <code>Auth.RecoverPasswordAsync</code>,
+<code>Auth.ResetPasswordAsync</code>, <code>Auth.ResendActivationCodeAsync</code>.</li>
+<li><code>WildCatSettings</code> asset, <code>WildCatBehaviour</code> component (with an opt-in Run In Background
+option), coroutine helpers (<code>AsCoroutine</code>; argument errors come back as failed Tasks, so it
+never throws), and a browser WebSocket transport for WebGL (not verified in a browser yet).</li>
+<li>Editor menus: About window, documentation links, settings asset creation, Add Client To Scene,
+Create Clone.</li>
+<li>The Basic sample.</li>
+</ul>
+<h3 id="changed">Changed</h3>
+<ul>
+<li>The wire protocol is the one shared with the server (<code>Runtime/Protocol</code>, generated from
+<code>backend/WildCat.Protocol</code>). It is not compatible with the earlier SDK's wire format.</li>
+<li>Passwords are sent only over <code>wss://</code> or to localhost unless
+<code>AllowPlainTextPasswordsWithoutTls</code> is set.</li>
+</ul>
+<h3 id="deprecated">Deprecated</h3>
+<ul>
+<li><code>Friends.InviteByDisplayNameAsync</code>: the server cannot find players by display name yet, so it
+always fails with error code 1.</li>
+</ul>
+<h3 id="removed">Removed</h3>
+<ul>
+<li><code>BackendPlatform</code>, <code>Result</code>, <code>Singleton</code>, the UNet <code>NetworkTransmitter</code>, websocket-sharp,
+<code>OneTimeRunner</code>, the broken <code>WildCat.prefab</code> and the old sample scene.</li>
+<li><code>SetScoreInLeaderBoard</code> and <code>AddInventoryItems</code>: the server refuses both from clients; use a
+script event.</li>
+<li>QoS channel parameters (everything is reliable and ordered over one WebSocket).</li>
+</ul>
+<h3 id="fixed">Fixed</h3>
+<ul>
+<li>Reconnecting after an explicit disconnect no longer loses responses or raises the final
+disconnect event twice.</li>
+<li>Denying a challenge completes the request. Gateway refusals also complete pending requests
+with an error instead of leaving them waiting.</li>
+<li>Inventory calls accept a null inventory name, and account creation sends the correct
+password field.</li>
+<li>Leaderboard responses match requests by ID and query type, including empty results.</li>
+<li>The handler table and outgoing queue synchronize access between the socket and main threads.</li>
+</ul>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/nooparmygames/WildCat/blob/master/unity-sdk/Packages/com.noopsoftworks.wildcat/CHANGELOG.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

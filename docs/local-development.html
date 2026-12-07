@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Local module development | WildCat Documentation </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Local module development | WildCat Documentation ">
+      
+      
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/nooparmygames/WildCat/blob/master/docs/local-development.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="WildCat">
+            WildCat
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="local-module-development">Local module development</h1>
+
+<p>The Crafting sample runs a WildCat silo, its WebSocket gateway and the compiled Crafting module
+in one .NET process. It uses in-process storage and seeds two local games, Forge and Workshop.
+The same process handles client requests, so a breakpoint in the module can stop a request sent
+from the Unity SDK.</p>
+<p>Install .NET 10, PowerShell 7.3 or later and Python 3.10 or later. Put the <code>schema</code> 3.0.18 executable on <code>PATH</code>, or pass
+its path with <code>-SchemaExecutable</code>. You can also set <code>WILDCAT_SCHEMA</code> for IDE launches. The
+<a href="https://github.com/mas-bandwidth/schema/releases/tag/v3.0.18">schema release</a> has binaries.
+With Go installed you can build it using
+<code>go install github.com/mas-bandwidth/schema/v3/cmd/schema@v3.0.18</code>.</p>
+<p>From the repository root run:</p>
+<pre><code class="lang-powershell">pwsh ./tools/dev.ps1
+</code></pre>
+<p>The command regenerates the core wire contract, the Crafting server and client bindings, and the
+Unity SDK's copy of the core protocol. It then starts the Crafting host at <code>http://127.0.0.1:5020</code>.
+The game WebSocket is <code>ws://127.0.0.1:5020/ws/v2</code>. The sample developer id is
+<code>11111111-1111-1111-1111-111111111111</code>. Use game id <code>22222222-2222-2222-2222-222222222222</code> for Forge.</p>
+<p>In VS Code with the C# extension, select <strong>WildCat Crafting (local)</strong> in Run and Debug. The
+pre-launch task runs the same preparation and builds the Debug host before attaching the debugger.
+Visual Studio can launch the <code>Crafting</code> profile on the Crafting host project after you run
+<code>pwsh ./tools/dev.ps1 -PrepareOnly</code>. Set a breakpoint in <code>CraftingGrain.CraftAsync</code> and send a
+craft command from a client. Step into <code>CraftingRules.Apply</code> to see the inventory calculation.
+Client deadlines still run while the host is paused. A client can time out after the command
+reaches the grain. Use the same command ID when retrying a command whose outcome is unknown.</p>
+<h2 id="inspect-an-entity-and-follow-a-request">Inspect an entity and follow a request</h2>
+<p>The host prints a new local inspector bearer token on startup. Set it in the terminal you use for
+queries. The inspector accepts requests from the loopback interface with this token. Both the
+Development environment and <code>WildCat:DevelopmentDiagnostics:Enabled</code> are required. The Crafting
+profile enables these settings. The stock host has a <code>WildCat.Local</code> profile for its built-in
+player and match inspectors.</p>
+<pre><code class="lang-powershell">$localHost = 'http://127.0.0.1:5020'
+$headers = @{ Authorization = 'Bearer &lt;token printed on startup&gt;' }
+Invoke-RestMethod &quot;$localHost/_dev/&quot; -Headers $headers
+
+$game = '22222222-2222-2222-2222-222222222222'
+$player = '&lt;account id from the client login&gt;'
+$inventory = Invoke-RestMethod &quot;$localHost/_dev/entities/crafting/${player}?game=$game&quot; -Headers $headers
+$inventory.state
+$inventory.recentCommands
+</code></pre>
+<p>Use <code>player</code> in place of <code>crafting</code> to inspect the built-in player summary. Use <code>match</code> with the
+match ID from a matchmaking result to see match status, capacity and property counts. Feature
+modules register <code>IDevelopmentEntityInspector</code> for their own entity kinds, such as <code>guild</code>. These
+inspectors return declared fields. For example, Crafting shows ore, ingots and revision. The player
+summary exposes session activity and match count and omits account credentials and profile values.</p>
+<p>The entity result includes <code>recentTraceIds</code>. The <code>/_dev/traces</code> endpoint also lists spans if you
+have a request whose entity is not yet known.</p>
+<pre><code class="lang-powershell">$traceId = $inventory.recentCommands[0].traceId
+$spans = Invoke-RestMethod &quot;$localHost/_dev/traces?traceId=$traceId&quot; -Headers $headers
+$spans | Sort-Object startedUtc | Format-Table source, operation, kind, durationMs, status
+</code></pre>
+<p><code>gateway.queue_ms</code> on <code>gateway.dispatch</code> measures the wait for an available request slot.
+<code>durationMs</code> measures the dispatch after admission and includes downstream work. Use <code>spanId</code>
+and <code>parentSpanId</code> to find the module call, Orleans grain calls and storage operations. Orleans
+client spans include waiting for the grain and receiving its reply. Their server spans measure the
+grain invocation after admission. Storage spans show time spent in persistence. Nested spans can
+overlap, so summing them would double-count time. The journal keeps a rolling window of 2,048
+spans and returns the most recent 512 matching spans per query.</p>
+<h2 id="save-and-replay-a-command">Save and replay a command</h2>
+<p>Craft once, then save a fixture from the inspector. Make the command first so the inventory has a
+recording. The fixture contains the declared before and after state, input, result, command ID,
+configuration and exact module build, along with time, a random seed and external results. The
+Crafting calculation uses only its inventory, quantity and configured ore cost. The recording
+therefore has an empty external result and uses zero as its seed.</p>
+<pre><code class="lang-powershell">$recordings = Invoke-RestMethod &quot;$localHost/_dev/commands&quot; -Headers $headers
+$recordings[0] | ConvertTo-Json -Depth 32 -Compress | Set-Content ./craft-fixture.json
+Invoke-RestMethod &quot;$localHost/_dev/replay&quot; -Method Post -Headers $headers `
+    -ContentType 'application/json' -InFile ./craft-fixture.json
+</code></pre>
+<p>Replay restores the captured inventory into a temporary object and calls the same reducer. The
+response reports whether the result, error code and final state match the fixture. Replay uses no
+live storage or side effects. The host checks the recording's module build and configuration version
+before running it. Keep the matching build if you need to replay a fixture after changing source.</p>
+<p>For a custom feature, register <code>IDevelopmentReplay</code> and call <code>IDevelopmentRecording.Record</code> with
+an explicit safe projection. On an applied command, record only after its authoritative write
+succeeds. If the feature depends on time, randomness or another service, record the inputs and
+external results that the reducer actually observed. Replay should read those values from the
+fixture. Use names and codes that developers can share with a fixture. Leave out raw credentials,
+session tickets, personal data, entire database rows and exception text. The host keeps at most 128
+fixtures of up to 64 KiB each. Save the fixtures you want to retain before restarting the host.</p>
+<h2 id="restarting-during-development">Restarting during development</h2>
+<p>Stop the host and rerun the launch command after changing module registration, grain types,
+persistence configuration or a schema. Contract edits also require recompiling the generated
+bindings in each client. Restarting the sample clears its in-memory grains and trace journal and
+recreates the seed data. Exported replay fixtures are still available as files. They reproduce
+individual calculations and leave the running database untouched.</p>
+<p>For a game using PostgreSQL, a restart preserves stored state under the same service ID. Add new
+Orleans serialization fields with new IDs. If a grain key, state name or stored field changes
+meaning, plan how the existing values will be read or migrated before starting the new build.</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/nooparmygames/WildCat/blob/master/docs/local-development.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Compiled game modules | WildCat Documentation </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Compiled game modules | WildCat Documentation ">
+      
+      
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/nooparmygames/WildCat/blob/master/docs/compiled-modules.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="WildCat">
+            WildCat
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="compiled-game-modules">Compiled game modules</h1>
+
+<p>A module registers the game's public operations and the services those operations use. A handler
+can inject an Orleans grain factory, call a game service, or delegate to one grain that owns the
+affected state.</p>
+<p>Reference WildCat.Host from an ASP.NET Core project for a co-hosted gateway and silo. Register
+modules through WildCatApplication.Build, after Orleans and the built-in services.</p>
+<pre><code class="lang-csharp">using WildCat.Gateway.Modules;
+using WildCat.Host;
+
+var builder = WebApplication.CreateBuilder(args);
+await WildCatApplication.Build(builder, services =&gt; services.AddWildCatModule&lt;CraftingModule&gt;()).RunAsync();
+</code></pre>
+<p>A module implements IWildCatModule. ConfigureServices registers each operation explicitly. Use
+a generated registration method such as AddCraftingCraft or call AddModuleOperation with
+explicit payload codecs.</p>
+<pre><code class="lang-csharp">public sealed class CraftingModule : IWildCatModule
+{
+    public void ConfigureServices(IServiceCollection services)
+    {
+        services.AddCraftingCraft&lt;CraftHandler&gt;();
+    }
+}
+</code></pre>
+<p>The gateway resolves CraftHandler in a dependency injection scope for every request and invokes
+IModuleOperation&lt;CraftRequest, CraftResponse&gt;.ExecuteAsync with the decoded request and a
+ModuleOperationContext. Singleton dependencies must support concurrent calls.</p>
+<p>Use DeveloperId, GameId and PlayerId from the context when choosing a grain or authorizing an
+action. The gateway takes them from the authenticated session and its matching socket login.
+Registration exposes an operation to clients logged in to the host. If an operation is available
+to particular games, enforce that rule in the handler. Check ownership and permissions for
+request-supplied resource keys before reading or mutating state.</p>
+<h2 id="declare-the-public-contract">Declare the public contract</h2>
+<p>Define payload fields once in a .schema file. The operation manifest refers to those types
+and assigns the operation identity.</p>
+<pre><code class="lang-json">{
+  &quot;namespace&quot;: &quot;WildCat.Examples.Crafting&quot;,
+  &quot;operations&quot;: [
+    {
+      &quot;id&quot;: &quot;crafting.craft.v1&quot;,
+      &quot;group&quot;: &quot;Crafting&quot;,
+      &quot;name&quot;: &quot;Craft&quot;,
+      &quot;request&quot;: &quot;CraftRequest&quot;,
+      &quot;response&quot;: &quot;CraftResponse&quot;
+    }
+  ]
+}
+</code></pre>
+<p>An identity is at most 96 lowercase letters or digits, with optional single dots or hyphens
+between segments. Use a different identity, such as crafting.craft.v2, for an incompatible
+payload or meaning, and keep the old binding while clients still need it.</p>
+<p>Run the generator with schema v3.0.18. Pass <code>--verify</code> at the end to check for missing,
+changed or obsolete output files without writing to those directories. Regeneration removes
+obsolete wrappers marked as belonging to the same schema. Source files and bindings from
+another schema can share the directory when they have distinct file names.</p>
+<pre><code class="lang-powershell">dotnet run --project tools/WildCat.ModuleGen -- schema contracts/crafting/Crafting.schema contracts/crafting/operations.json samples/Crafting/Generated/Shared samples/Crafting/Generated/Server samples/Crafting/Generated/Unreal
+</code></pre>
+<p>Include the shared output in both the C# server and Unity game projects. Include the server
+output in the server project. For Unreal, put the generated headers where the game module can
+include them, add WildCat as a dependency, and put the plugin's Generated include directory
+on the compiler include path for serialize.h. The generated C++ helpers accept the client
+subsystem and return the call status and decoded response through a completion callback.</p>
+<pre><code class="lang-csharp">var crafting = new CraftingClient(client);
+CraftResponse response = await crafting.CraftAsync(request, cancellationToken: cancellationToken);
+</code></pre>
+<p>Set a breakpoint in the generated CraftAsync to see the outgoing request or in
+CraftHandler.ExecuteAsync to inspect the server-side work. Request and response payloads each
+have a 64 KiB module limit, and the gateway frame limit also applies. Keep strings, array lengths
+and constrained numeric fields within their schema bounds when constructing a value to write.</p>
+<h2 id="deadlines-and-failures">Deadlines and failures</h2>
+<p>Each call gets a transport request ID so the socket can match its response. A separate command
+GUID identifies the action for the application. Generated clients create one for each call
+unless you supply it. Pass a saved command ID when the owning operation documents safe
+duplicate handling. See <a href="command-recovery.html">command recovery</a>.</p>
+<p>The default deadline is ten seconds. Calls can request 1 to 20,000 milliseconds, measured
+from receipt of the complete WebSocket message. The server cancels the operation token when the
+deadline passes, the socket closes or the login ends. Check the token before starting new work,
+and pass it to calls that support cancellation. A deadline answer can arrive while a previously
+started write is still finishing. The server retains its request slot until the handler finishes,
+and generated clients leave retry decisions to the caller.</p>
+<p>A handler can throw ModuleOperationException with a public ModuleOperationStatus. Unknown
+operations, malformed payloads, denied operations and elapsed deadlines have distinct statuses.
+The gateway logs unexpected failures and returns the generic Failed status. Authentication
+and wire errors from the gateway are reported through the transport. The WildCat.Modules
+activity source carries the operation name, command GUID, transport request ID and tenant IDs
+so an instrumented host can correlate the module span with its gateway and Orleans calls.</p>
+<h2 id="matchmaking-and-reward-policies">Matchmaking and reward policies</h2>
+<p>Register IMatchmakingEligibilityPolicy services to gate admission to the built-in FindMatch
+route. Each receives the authenticated developer, game and player, the requested mode and the
+submitted skill. Treat mode and skill as client input. The gateway evaluates policies in DI
+registration order, stopping at the first refusal. A refusal returns the usual match-not-found
+response, and an exception follows normal gateway error handling.</p>
+<p>Inject ModuleRewards into a handler when it needs to put items in the current player's
+inventory. The handler chooses rewards using server rules and calls GrantAsync with its
+operation context, inventory name and item counts. Register IModuleRewardPolicy services to
+check the proposal before the inventory write. All policies must allow it, in registration
+order. GrantAsync returns false for a policy refusal or insufficient inventory capacity.
+A policy exception stops the grant and propagates to its caller.</p>
+<p>Keep policies free of writes and external side effects so a later refusal or cancellation
+can stop the operation safely. The reward service applies to grants through ModuleRewards.
+The existing script, admin and direct grain APIs have their own rules. Grants that must be
+safe to replay need to participate in the command's persistence boundary.</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/nooparmygames/WildCat/blob/master/docs/compiled-modules.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

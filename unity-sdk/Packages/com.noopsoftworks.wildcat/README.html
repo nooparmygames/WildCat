@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>WildCat SDK for Unity | WildCat Documentation </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="WildCat SDK for Unity | WildCat Documentation ">
+      
+      
+      <link rel="icon" href="../../../favicon.ico">
+      <link rel="stylesheet" href="../../../public/docfx.min.css">
+      <link rel="stylesheet" href="../../../public/main.css">
+      <meta name="docfx:navrel" content="../../../toc.html">
+      <meta name="docfx:tocrel" content="../../../docs/toc.html">
+      
+      <meta name="docfx:rel" content="../../../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/nooparmygames/WildCat/blob/master/unity-sdk/Packages/com.noopsoftworks.wildcat/README.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../../../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../../../index.html">
+            <img id="logo" class="svg" src="../../../logo.svg" alt="WildCat">
+            WildCat
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="wildcat-sdk-for-unity">WildCat SDK for Unity</h1>
+
+<p><code>com.noopsoftworks.wildcat</code> is the Unity 6 client of the <a href="https://github.com/nooparmygames/wildcat">WildCat</a>
+game backend: sessions, device, user name and email accounts, friends, challenges, matchmaking,
+relay matches, leaderboards, inventory, cloud data and server script events, over one WebSocket.
+Request/response operations return Tasks. The connection handles request timeouts, heartbeats
+and automatic reconnection with session resume.</p>
+<p>Version 0.2.0 targets Unity 6.6. Future SDK updates follow the
+<a href="https://github.com/nooparmygames/WildCat#compatibility-and-roadmap">WildCat compatibility policy</a>.
+See <a href="Documentation~/index.html#platform-support">platform support</a> for WebGL and mobile limits.</p>
+<h2 id="install">Install</h2>
+<p>Use Unity 6.6. In Window &gt; Package Manager, choose + &gt; Install package from git URL
+and enter</p>
+<pre><code>https://github.com/nooparmygames/wildcat.git?path=unity-sdk/Packages/com.noopsoftworks.wildcat
+</code></pre>
+<p>or add it to <code>Packages/manifest.json</code>:</p>
+<pre><code class="lang-json">&quot;com.noopsoftworks.wildcat&quot;: &quot;https://github.com/nooparmygames/wildcat.git?path=unity-sdk/Packages/com.noopsoftworks.wildcat&quot;
+</code></pre>
+<p>To work on the SDK itself, open <code>unity-sdk/</code> in the repository: the package is embedded there.</p>
+<h2 id="quick-start">Quick start</h2>
+<ol>
+<li>WildCat &gt; Create Or Select Settings, and fill in the server URL (<code>wss://...</code> in production,
+<code>ws://localhost:5000/ws/v2</code> for a local server) and the developer and game keys.</li>
+<li>WildCat &gt; Add Client To Scene adds a &quot;WildCat&quot; object with the WildCat Client component
+(<code>WildCatBehaviour</code>) using those settings.</li>
+<li>Use its client from any script:</li>
+</ol>
+<pre><code class="lang-csharp">using UnityEngine;
+using WildCat;
+using WildCat.Unity;
+
+public class Lobby : MonoBehaviour
+{
+    [SerializeField] private WildCatBehaviour wildCat;
+
+    private async void Start()
+    {
+        try
+        {
+            await wildCat.ConnectAndInitializeAsync();          // connect + Session.InitializeAsync
+            WildCatClient client = wildCat.Client;
+            LoginResult login = await client.Auth.LoginWithThisDeviceAsync();
+            Debug.Log(&quot;Logged in as &quot; + login.PlayerId);
+
+            client.Friends.InvitationReceived += invitation =&gt; Debug.Log(&quot;Invited by &quot; + invitation.PlayerName);
+            MatchInfo match = await client.Matchmaking.FindMatchAsync(&quot;duel&quot;);
+            if (match == null)
+                Debug.Log(&quot;Nobody to play with right now.&quot;);
+        }
+        catch (WildCatException ex)
+        {
+            Debug.LogError(&quot;The server said no: &quot; + ex.ErrorCode + &quot; &quot; + ex.Message);
+        }
+    }
+}
+</code></pre>
+<p>Prefer coroutines? <code>yield return client.Profile.GetNameAsync().AsCoroutine()</code> returns a
+yield instruction with <code>IsSuccessful</code>, <code>Result</code>, <code>Error</code> and <code>ErrorCode</code>. Calls that return a
+Task never throw when they are made: a bad argument or a missing session also comes back as a
+failed Task, so <code>AsCoroutine</code> sees every error.</p>
+<p>The Basic sample (Package Manager &gt; WildCat &gt; Samples) shows a whole flow, relayed game messages
+between two clients included.</p>
+<h2 id="threading">Threading</h2>
+<p>On desktop and mobile, socket work can run on background threads. On Web, browser callbacks
+and a frame-driven scheduler keep it on Unity's main thread. Everything the SDK hands back to the game
+(event handlers, relay handlers and the completion of every Task, ConnectAsync and
+DisconnectAsync included) goes through <code>IMainThreadDispatcher</code>. <code>WildCatBehaviour</code> pumps a
+<code>QueuedDispatcher</code> in <code>Update</code>, so in a scene all of it runs on Unity's main thread and may touch
+Unity objects. Do not block the main thread on a Task (<code>.Result</code>, <code>.Wait()</code>): its completion
+waits for the next <code>Update</code>. Outside Unity (tools, tests) the default <code>InlineDispatcher</code> runs
+callbacks on the network thread.</p>
+<p><code>WildCatBehaviour</code> supplies and pumps <code>PumpedConnectionScheduler</code> in Web players. If you create
+a <code>WildCatClient</code> yourself for Web, pass that scheduler alongside <code>WebGLWebSocketTransportFactory</code>
+and your dispatcher, and call <code>scheduler.Pump()</code> every frame before pumping the dispatcher.
+Create and use that client on Unity's main thread. Managed timers and thread-pool work are not
+available in a Web player, including Unity 6.6; changing the Editor version does not enable them.</p>
+<p>Nothing is pumped while Unity does not call <code>Update</code>, for example while a desktop player is not
+focused. Outside WebGL the heartbeat and the reconnection do not need the pump, so the connection
+stays up, but events and completions wait. The component's Run In Background option (off by default) sets
+<code>Application.runInBackground</code> so the game keeps running when unfocused. When the component is
+destroyed it drops the connection and pumps once more, so code awaiting a call sees it fail.</p>
+<h2 id="errors-timeouts-and-reconnection">Errors, timeouts and reconnection</h2>
+<ul>
+<li>A server error is a <code>WildCatException</code> with the server's <code>ErrorCode</code> (1 refused, 2 already
+exists, -1 internal) and message. <code>IsGatewayRefusal</code> marks refusals from the gateway itself:
+no session, not logged in, unsupported message.</li>
+<li>A request without an answer within <code>RequestTimeout</code> (15 s) fails with <code>TimeoutException</code>; an
+answer that comes later is dropped, and a request that timed out before it left the send
+queue is never sent. FindMatch waits its matchmaking time on top (the server caps that at 20
+seconds); cancelling FindMatchAsync stops the wait but not the server's search.</li>
+<li>A message larger than <code>MaxMessageBytes</code> (1 MiB, the gateway's limit) is refused with
+<code>ArgumentException</code> before anything is sent, instead of making the gateway close the socket.
+When more than <code>MaxQueuedMessages</code> (1024) frames or <code>MaxQueuedBytes</code> (8 MiB) wait to be
+written, <code>Relay.Send</code> returns false and requests fail at once with a <code>WildCatException</code> whose
+<code>ErrorCode</code> is <code>WildCatErrorCodes.SendQueueFull</code>.</li>
+<li>When the socket drops, waiting requests fail with <code>WildCatDisconnectedException</code> at once and
+the client reconnects after 1, 2, 4 ... up to 30 seconds (with jitter), raising <code>Reconnecting</code>
+before each attempt. It then opens a new session with the same keys and logs in again with the
+last credentials, and raises <code>Reconnected</code>. Matches are not rejoined on their own: call
+<code>Matches.GetPendingAsync</code> and <code>Matches.RejoinAsync</code> (or <code>Matches.LeaveAsync</code>). If the server
+refuses the resume with error code 1 or 2 (the game key is gone, the password changed), the
+client stops with <code>Disconnected</code> (reason <code>ResumeFailed</code>); other errors, such as -1 while a
+server restarts, are retried with the same backoff. <code>Disconnected</code> is raised once when the
+connection closes for good.</li>
+<li>A heartbeat every 10 seconds keeps the player online on the server and measures the round
+trip time (<code>Connection.RoundTripTime</code>, <code>SmoothedRoundTripTime</code>) from the moment its frame goes
+to the socket, so frames queued ahead of it do not count; a heartbeat without an answer drops
+the socket and starts a reconnection. <code>ServerTime.GetAsync</code> measures its round trip the same way
+for <code>ServerTime.Offset</code>.</li>
+</ul>
+<h2 id="security">Security</h2>
+<ul>
+<li>Passwords go to the server as plain text (it stores a salted hash), so the SDK sends them only
+over <code>wss://</code> or to localhost. <code>AllowPlainTextPasswordsWithoutTls</code> lifts that for a test server
+on a trusted network and logs a warning on every use.</li>
+<li>With <code>ResumeSession</code> (the default) the last password stays in memory for resuming the login;
+<code>DisconnectAsync</code> and <code>Dispose</code> forget it.</li>
+<li>The developer and game keys identify the game and ship in every build; they are not secrets.
+Never put the developer secret in a game.</li>
+<li>Clients cannot set scores or grant items. Do that in a server script event and call it with
+<code>client.Scripts.ExecuteAsync</code>.</li>
+</ul>
+<h2 id="migrating-from-the-assetsbackend-sdk">Migrating from the Assets/Backend SDK</h2>
+<p>The old SDK was a singleton MonoBehaviour, <code>BackendPlatform.Instance</code>, whose calls returned a
+<code>Result</code> to poll or <code>yield return r.Wait()</code>. The new calls are grouped by feature on a
+<code>WildCatClient</code> (<code>wildCat.Client</code> below) and return Tasks. Result fields map to Tasks as follows:
+<code>isSuccessful</code> means the Task completed successfully, <code>errorCode</code>/<code>errorMessage</code> are <code>WildCatException.ErrorCode</code> and
+<code>Message</code>, <code>value</code> is the Task's result (or <code>TaskYieldInstruction&lt;T&gt;.Result</code> with coroutines).</p>
+<table>
+<thead>
+<tr>
+<th>Old (<code>BackendPlatform.Instance.</code>)</th>
+<th>New (<code>wildCat.Client.</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Connect(url, port)</code>, <code>ConnectLocally()</code></td>
+<td><code>ConnectAsync()</code> with <code>WildCatSettings.ServerUrl</code> (or <code>WildCatClientOptions.ServerUri</code>)</td>
+</tr>
+<tr>
+<td><code>Disconnect()</code></td>
+<td><code>DisconnectAsync()</code> (or <code>Dispose()</code>)</td>
+</tr>
+<tr>
+<td><code>InitializeSession(developerKey, gameKey)</code></td>
+<td><code>Session.InitializeAsync(developerKey, gameKey)</code>; <code>WildCatBehaviour.ConnectAndInitializeAsync()</code> does both</td>
+</tr>
+<tr>
+<td><code>OnConnected</code>, <code>OnConnectionFailed</code>, <code>OnDisconnected</code></td>
+<td><code>Connected</code>; ConnectAsync throws <code>WildCatDisconnectedException</code>; <code>Disconnected</code> (raised once), plus <code>Reconnecting</code>, <code>Reconnected</code></td>
+</tr>
+<tr>
+<td><code>isConnected</code>, <code>isLoggedIn</code>, <code>userID</code>, <code>userName</code></td>
+<td><code>IsConnected</code>, <code>IsLoggedIn</code>, <code>Auth.PlayerId</code>, <code>Auth.PlayerName</code></td>
+</tr>
+<tr>
+<td><code>developerKey</code>, <code>gameKey</code></td>
+<td><code>Session.DeveloperKey</code>, <code>Session.GameKey</code> (set by <code>Session.InitializeAsync</code>; the keys to use live in <code>WildCatSettings</code>)</td>
+</tr>
+<tr>
+<td><code>AuthenticateWithDevice(autoCreate)</code></td>
+<td><code>Auth.LoginWithThisDeviceAsync(createAccount)</code></td>
+</tr>
+<tr>
+<td><code>AuthenticateWithTestDevice(device, autoCreate)</code></td>
+<td><code>Auth.LoginWithDeviceAsync(deviceId, createAccount)</code></td>
+</tr>
+<tr>
+<td><code>AuthenticateWithUserAndPassword(user, password, autoCreate)</code></td>
+<td><code>Auth.LoginWithUserNameAsync(userName, password, createAccount)</code></td>
+</tr>
+<tr>
+<td><code>AuthenticateWithEmail(email, password)</code></td>
+<td><code>Auth.LoginWithEmailAsync(email, password)</code></td>
+</tr>
+<tr>
+<td><code>CreateAccountWithDevice()</code></td>
+<td><code>Auth.CreateAccountWithThisDeviceAsync()</code> or <code>CreateAccountWithDeviceAsync(deviceId)</code></td>
+</tr>
+<tr>
+<td><code>CreateAccountWithUserAndPassword(user, password)</code></td>
+<td><code>Auth.CreateAccountWithUserNameAsync(userName, password)</code> (the old one sent the wrong field)</td>
+</tr>
+<tr>
+<td><code>CreateAccountWithEmail(email, password)</code></td>
+<td><code>Auth.CreateAccountWithEmailAsync(email, password)</code></td>
+</tr>
+<tr>
+<td><code>AddUserNameAndPasswordToAccount</code>, <code>AddEmailAndPasswordToAccount</code></td>
+<td><code>Auth.AddUserNameAsync</code>, <code>Auth.AddEmailAsync</code></td>
+</tr>
+<tr>
+<td><code>ActivateEmail(email, code)</code></td>
+<td><code>Auth.ActivateEmailAsync(email, code)</code></td>
+</tr>
+<tr>
+<td>(none)</td>
+<td><code>Auth.ResendActivationCodeAsync</code>, <code>Auth.RecoverPasswordAsync</code>, <code>Auth.ResetPasswordAsync</code></td>
+</tr>
+<tr>
+<td><code>SetName</code>, <code>GetName</code>, <code>GetPlayerName(playerId)</code></td>
+<td><code>Profile.SetNameAsync</code>, <code>Profile.GetNameAsync</code>, <code>Profile.GetPlayerNameAsync</code></td>
+</tr>
+<tr>
+<td><code>SaveCloudData</code>, <code>GetCloudData</code></td>
+<td><code>CloudData.SetAsync</code>, <code>CloudData.GetAsync</code></td>
+</tr>
+<tr>
+<td><code>SavePublicCloudData</code>, <code>GetPublicCloudData</code></td>
+<td><code>CloudData.SetPublicAsync</code>, <code>CloudData.GetPublicAsync</code> (null when missing)</td>
+</tr>
+<tr>
+<td><code>GetPlayerPublicCloudData(player, key)</code></td>
+<td><code>CloudData.GetPlayerPublicAsync(playerId, key)</code></td>
+</tr>
+<tr>
+<td><code>GetPublisherData(key)</code></td>
+<td><code>CloudData.GetPublisherDataAsync(key)</code></td>
+</tr>
+<tr>
+<td><code>GetFriends(keys)</code>, <code>OnFriendListReceived</code></td>
+<td><code>Friends.GetAsync(publicDataKeys)</code> returning a <code>FriendList</code></td>
+</tr>
+<tr>
+<td><code>InviteFriendByUserName</code>, <code>InviteFriendByEmail</code>, <code>InviteFriendByPlayerId</code></td>
+<td><code>Friends.InviteByUserNameAsync</code>, <code>InviteByEmailAsync</code>, <code>InviteByPlayerIdAsync</code></td>
+</tr>
+<tr>
+<td><code>AcceptFriendInvitation</code>, <code>DenyFriendInvitation</code></td>
+<td><code>Friends.AcceptAsync</code>, <code>Friends.DenyAsync</code></td>
+</tr>
+<tr>
+<td><code>OnFriendshipInvitation</code>, <code>OnFriendshipAccepted</code>, <code>OnFriendshipDenied</code>, <code>OnFriendStatusChanged</code></td>
+<td><code>Friends.InvitationReceived</code>, <code>InvitationAccepted</code>, <code>InvitationDenied</code>, <code>StatusChanged</code></td>
+</tr>
+<tr>
+<td><code>SendChallengeRequest</code>, <code>AcceptChallengeRequest</code>, <code>DenyChallengeRequest</code>, <code>GetChallenges</code></td>
+<td><code>Challenges.SendAsync</code>, <code>AcceptAsync</code>, <code>DenyAsync</code> (the old one never completed), <code>GetAsync</code></td>
+</tr>
+<tr>
+<td><code>OnchallengeRequestReceived</code>, <code>OnchallengeStarted</code>, <code>OnchallengeDenied</code></td>
+<td><code>Challenges.ChallengeReceived</code>, <code>ChallengeAccepted</code> (with <code>MatchId</code>), <code>ChallengeDenied</code></td>
+</tr>
+<tr>
+<td><code>FindMatch(game, skill)</code></td>
+<td><code>Matchmaking.FindMatchAsync(gameMode, skill, maxWait)</code>; null when nobody was found (was error 1)</td>
+</tr>
+<tr>
+<td><code>FinishGame(game)</code></td>
+<td><code>Matches.LeaveAsync(matchId)</code></td>
+</tr>
+<tr>
+<td><code>SetPlayerMatchProperty</code>, <code>SetGlobalMatchProperty</code></td>
+<td><code>Matches.SetPlayerPropertyAsync</code>, <code>Matches.SetGlobalPropertyAsync</code> (byte[] or MessageBase)</td>
+</tr>
+<tr>
+<td><code>RejoinMatch</code>, <code>GetPendingMatches</code></td>
+<td><code>Matches.RejoinAsync</code>, <code>Matches.GetPendingAsync</code></td>
+</tr>
+<tr>
+<td><code>OnGameFinished</code>, <code>OnGameFinishedDueToDisconnect</code></td>
+<td><code>Matches.Finished</code> with <code>ByDisconnect</code></td>
+</tr>
+<tr>
+<td><code>OnMatchPropertyChanged</code>, <code>OnPlayerInMatchPropertyChanged</code></td>
+<td><code>Matches.PropertyChanged</code> with <code>IsGlobal</code> and <code>PlayerId</code></td>
+</tr>
+<tr>
+<td><code>OnMatchPlayerRemoved</code>, <code>OnMatchPlayerRejoined</code>, <code>OnMatchRejoinSyncDataReceived</code></td>
+<td><code>Matches.PlayerLeft</code>, <code>PlayerRejoined</code>, <code>Resynced</code>; new: <code>PlayerJoined</code></td>
+</tr>
+<tr>
+<td><code>UpdateGame&lt;T&gt;(game, msg, type, qos)</code></td>
+<td><code>Relay.Send(matchId, type, message)</code> (no QoS: one reliable, ordered socket)</td>
+</tr>
+<tr>
+<td><code>RegisterHandler(type, handler)</code>, <code>UnregisterHandler</code></td>
+<td><code>Relay.On&lt;T&gt;(type, handler)</code> returning an IDisposable; raw frames: <code>Connection.RegisterHandler</code></td>
+</tr>
+<tr>
+<td><code>(WildCatMsgType)(WildCatMsgType.HighestInternal + n)</code></td>
+<td><code>RelayClient.MessageType(n)</code> (the cast still works)</td>
+</tr>
+<tr>
+<td><code>GetTopPlayersInLeaderBoard</code>, <code>GetAroundPlayersInLeaderBoard</code>, <code>GetRankInLeaderBoard</code></td>
+<td><code>Leaderboards.GetTopAsync</code>, <code>GetAroundMeAsync</code>, <code>GetRankAsync</code></td>
+</tr>
+<tr>
+<td><code>SetScoreInLeaderBoard</code> (obsolete)</td>
+<td>removed: a server script event calls <code>WildCat.SetScoreInLeaderBoard</code>; run it with <code>Scripts.ExecuteAsync</code></td>
+</tr>
+<tr>
+<td><code>GetInventory()</code></td>
+<td><code>Inventory.GetAsync(inventoryName)</code> (the old one sent no inventory name)</td>
+</tr>
+<tr>
+<td><code>RemoveInventoryItems(items)</code></td>
+<td><code>Inventory.RemoveAsync(inventoryName, items)</code>; new: <code>UnlockAsync</code>, <code>GetUnlockTimeAsync</code></td>
+</tr>
+<tr>
+<td><code>AddInventoryItems</code> (obsolete)</td>
+<td>removed: a server script event calls <code>WildCat.AddInventoryItems</code></td>
+</tr>
+<tr>
+<td><code>ExecuteScriptEvent(name, args)</code></td>
+<td><code>Scripts.ExecuteAsync(name, args)</code> or <code>ExecuteAsync&lt;T&gt;(name, args)</code></td>
+</tr>
+<tr>
+<td><code>GetServerTime()</code></td>
+<td><code>ServerTime.GetAsync()</code>; <code>ServerTime.Now</code> estimates it afterwards</td>
+</tr>
+<tr>
+<td><code>Result.Wait()</code> in a coroutine</td>
+<td><code>task.AsCoroutine()</code></td>
+</tr>
+<tr>
+<td><code>BackendPlatform.majorVersion</code> and so on</td>
+<td><code>WildCatVersion.Current</code></td>
+</tr>
+</tbody>
+</table>
+<p>Protocol types (<code>WildCat.Protocol</code>, such as <code>MessageBase</code>, <code>WireWriter</code>, <code>WireReader</code>,
+<code>WildCatMsgType</code>) are the same as in the step 6 SDK; custom game messages carry over unchanged.</p>
+<h2 id="documentation">Documentation</h2>
+<ul>
+<li><a href="Documentation~/index.html">Documentation~/index.md</a>: the manual (architecture, API, testing).</li>
+<li><a href="CHANGELOG.html">CHANGELOG.md</a></li>
+<li>The server's wire protocol: <code>docs/wire-protocol.md</code> in the repository.</li>
+</ul>
+<p>Licensed under the MIT license (LICENSE.md).</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/nooparmygames/WildCat/blob/master/unity-sdk/Packages/com.noopsoftworks.wildcat/README.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

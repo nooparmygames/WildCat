@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>WildCat Unreal Engine plugin | WildCat Documentation </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="WildCat Unreal Engine plugin | WildCat Documentation ">
+      
+      
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="../docs/toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/nooparmygames/WildCat/blob/master/unreal-sdk/README.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="WildCat">
+            WildCat
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="wildcat-unreal-engine-plugin">WildCat Unreal Engine plugin</h1>
+
+<p>Copy this directory into your project's <code>Plugins</code> directory and enable the WildCat plugin. For a C++ project, add <code>WildCat</code> to the dependencies of any module that includes <code>WildCatClientSubsystem.h</code>. The plugin uses Unreal's WebSockets module and ships its generated C++ wire bindings under <code>Source/WildCat/Public/Generated</code>.</p>
+<p>To try the plugin in a game, run the <a href="../samples/Crafting/Unreal/ForgeDemo/README.html">Forge demo</a>.
+It connects to the local Crafting host and shows your inventory as you make ingots.</p>
+<h2 id="connect-and-log-in">Connect and log in</h2>
+<p>Start a WildCat host and get the <code>WildCat Client Subsystem</code> from your game instance. Call <code>Connect</code> with the developer key, game key, and the host's <code>/ws/v2</code> WebSocket URL. The local development URL is <code>ws://127.0.0.1:5000/ws/v2</code>. Use <code>wss://</code> for remote hosts.</p>
+<p>Wait for <code>Connect</code> to complete successfully before calling <code>Login</code>. A device login takes a persistent game-owned device ID and can create an account on first use. A user name login takes a password and can also create an account. Email login requires an existing activated account.</p>
+<p>C++ callers use <code>Open</code> and <code>Authenticate</code>. Call the subsystem on the game thread and use the completion callback to read the result. Local validation can invoke the callback before the call returns.</p>
+<pre><code class="lang-cpp">UWildCatClientSubsystem* Client = GameInstance-&gt;GetSubsystem&lt;UWildCatClientSubsystem&gt;();
+Client-&gt;Open(Endpoint, DeveloperKey, GameKey,
+    [Client, DeviceId](FWildCatResult Session)
+    {
+        if (Session.bSucceeded)
+        {
+            Client-&gt;Authenticate(EWildCatLoginType::Device, DeviceId, FString(), true,
+                [](FWildCatResult Login)
+                {
+                    if (!Login.bSucceeded)
+                    {
+                        UE_LOG(LogTemp, Warning, TEXT(&quot;WildCat login failed: %s&quot;), *Login.Error);
+                    }
+                });
+        }
+    });
+</code></pre>
+<p>The subsystem sends heartbeats while logged in. After a disconnect, pending calls complete with a failure and the session and player fields clear. Open a new session and log in again to continue. Open one connection per game instance, including when working with multiple players in Play in Editor.</p>
+<h2 id="modules-and-views">Modules and views</h2>
+<p>Include your game's generated C++ operation bindings and pass the subsystem to the operation function. The <a href="../samples/Crafting/README.html">Crafting example</a> shows the shared schema, server module, and generated clients.</p>
+<p>Blueprints can use <code>Call Module</code> with the operation name, a unique command GUID, and the schema-encoded request bytes. Use the result's <code>ModuleStatus</code> for module-level failures and <code>ErrorCode</code> for gateway or client errors. A timeout can occur after the server commits the command. Consult the operation's retry contract and keep the command GUID if that contract permits retrying it.</p>
+<p>Use a generated view reader or <code>Poll View</code> to fetch a replicated view after logging in. Start with an empty epoch and revision 0. Pass the returned epoch and revision with the next poll, applying the payload only when <code>bHasSnapshot</code> is true. For continuous refresh, schedule the next poll after the previous one completes, for example once per second. Discard the cursor after reconnecting to fetch a fresh snapshot.</p>
+<h2 id="built-in-c-services">Built-in C++ services</h2>
+<p>Call <code>CallBuiltIn</code> with the request and response message IDs and their generated wire functions. The current session ticket, request ID and timeout travel through the same connection as matchmaking and module calls. The <a href="https://github.com/nooparmygames/WildCat/blob/master/contracts/wire/WildCatWire.schema">wire schema</a> lists the body type for each message. Pass the generated request type's <code>MaxBytes</code> constant. For an empty request or response, use <code>FWildCatEmptyPayload</code> and its <code>Write</code> or <code>Read</code> function.</p>
+<p>For example, after logging in, read the top five entries from the development host's <code>l1</code> leaderboard.</p>
+<pre><code class="lang-cpp">#include &quot;WildCatClientSubsystem.h&quot;
+#include &quot;Generated/WildCatWireWire.h&quot;
+
+void ReadTopScores(UWildCatClientSubsystem&amp; Client)
+{
+    using namespace wildcat_v2;
+    GetLeaderboard Query;
+    Query.name[0] = 'l';
+    Query.name[1] = '1';
+    Query.name_length = 2;
+    Query.count = 5;
+    Client.CallBuiltIn(MessageType::GetLeaderboardRequest, MessageType::GetLeaderboardResponse,
+        Query, GetLeaderboardMaxBytes, WriteGetLeaderboard, ReadLeaderboard,
+        [](FWildCatResult Result, const Leaderboard* Scores)
+        {
+            if (Scores)
+            {
+                UE_LOG(LogTemp, Display, TEXT(&quot;Loaded %d scores&quot;), Scores-&gt;entries_count);
+            }
+            else
+            {
+                UE_LOG(LogTemp, Warning, TEXT(&quot;Leaderboard request failed: %s&quot;), *Result.Error);
+            }
+        });
+}
+</code></pre>
+<p>The response pointer is valid during the completion callback. It is null on failure. Copy any response fields your game needs to retain.</p>
+<h2 id="matches-and-relay">Matches and relay</h2>
+<p><code>Find Match</code> queues the logged-in player for a mode and returns the match ID and list of players when the server finds a match. <code>Send Relay</code> queues bytes for the other players in that match. Choose a game-owned message ID from 1024 through 32767 and bind <code>On Relay</code> to receive the message type, match ID, and data. The Unreal relay nodes use the same raw payload encoding as Unity's <code>SendRaw</code> and <code>RawMessage</code>.</p>
+<p>Bind <code>On Match Event</code> to observe a player joining, being removed after disconnecting, or rejoining. The same event also reports when the match finishes. Call <code>Leave Match</code> when your player leaves a match.</p>
+<p>The plugin supports the v2 session and login flow, generated modules and views, and relay matchmaking. C++ callers can also invoke built-in services through the generated wire types.</p>
+<h2 id="run-the-unreal-smoke-test">Run the Unreal smoke test</h2>
+<p>On Windows with Unreal Engine 5.9, the Visual Studio C++ toolchain, and the .NET 10 SDK installed, run this command from the repository root.</p>
+<pre><code class="lang-powershell">pwsh -File tools/unreal-smoke/Run.ps1 -EngineRoot &quot;C:/Program Files/Epic Games/UE_5.9&quot;
+</code></pre>
+<p>The script copies the plugin and an editor commandlet into a fresh directory under <code>.tmp</code>, starts the Crafting sample and a local protocol-rejection test host, then runs the commandlet in Unreal Editor. It exercises session and login, generated module and view calls, built-in profile and leaderboard calls, matchmaking and relay, request cleanup, and the close reason for a schema mismatch. Logs stay in the printed work directory. The script accepts <code>-HostPort</code>, <code>-RejectorPort</code>, <code>-SiloPort</code>, and <code>-GatewayPort</code> if the default ports are in use.</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/nooparmygames/WildCat/blob/master/unreal-sdk/README.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

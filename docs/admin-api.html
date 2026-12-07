@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Admin REST API | WildCat Documentation </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Admin REST API | WildCat Documentation ">
+      
+      
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/nooparmygames/WildCat/blob/master/docs/admin-api.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="WildCat">
+            WildCat
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="admin-rest-api">Admin REST API</h1>
+
+<p>Use the admin API to manage developer accounts, games and game content. It runs in the same
+host as the game gateway. This page covers configuration and endpoints; <code>/openapi/v1.json</code>
+provides the generated API reference.</p>
+<h2 id="hosting">Hosting</h2>
+<p><code>WildCat.Host/Program.cs</code> registers the API services and middleware alongside the gateway:</p>
+<pre><code class="lang-csharp">builder.Services.AddWildCatAdmin(builder.Configuration);
+...
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseRateLimiter();
+app.MapWildCatAdmin();
+</code></pre>
+<p><code>AddWildCatAdmin</code> also adds a startup filter that, for <code>/api/v1</code> requests only, turns unhandled
+exceptions and empty error responses into problem details and applies the CORS policy. When the
+content root has <code>wwwroot/panel/index.html</code> (a Docker image can copy the panel build there),
+<code>MapWildCatAdmin</code> serves it at <code>/panel</code> and answers unknown paths under it with <code>index.html</code>, so
+the panel's client-side routes survive a reload.</p>
+<h2 id="configuration-wildcatadmin">Configuration (<code>WildCat:Admin</code>)</h2>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>JwtSigningKey</code></td>
+<td>Base64 HMAC-SHA256 key, at least 32 bytes (<code>openssl rand -base64 32</code>). Required outside Development; in Development an empty value means a random key per run and a warning that logins do not survive a restart.</td>
+</tr>
+<tr>
+<td><code>AdminEmails</code></td>
+<td>Developers with these emails get the admin role. Checked at login and again on every admin request.</td>
+</tr>
+<tr>
+<td><code>CorsOrigins</code></td>
+<td>Browser origins allowed to call the API cross-origin, such as <code>http://localhost:5173</code> (set in <code>appsettings.Development.json</code>). The Vite dev server proxies <code>/api</code>, so it works without this too.</td>
+</tr>
+<tr>
+<td><code>PanelBaseUrl</code></td>
+<td>Optional public address of the site serving the panel, such as <code>https://games.example.com</code>. When set, emails link to <code>{PanelBaseUrl}/panel/activate?email=&amp;code=</code> and <code>{PanelBaseUrl}/panel/reset-password?email=&amp;code=</code>; empty means the emails carry only the code.</td>
+</tr>
+<tr>
+<td><code>AuthRequestsPerMinute</code></td>
+<td>Rate limit for the anonymous <code>/auth</code> endpoints per client address (IPv6 per /64), default 10.</td>
+</tr>
+</tbody>
+</table>
+<p>Set real values through user secrets or environment variables (<code>WildCat__Admin__JwtSigningKey</code>,
+<code>WildCat__Admin__AdminEmails__0</code>). With Docker Compose, <code>compose.yaml</code> at the repository root
+passes <code>WILDCAT_ADMIN_JWT_SIGNING_KEY</code> from <code>.env</code> to the host as <code>WildCat__Admin__JwtSigningKey</code>
+and refuses to start while it is empty; quick start B in the README shows how to generate it.
+Account emails go through the registered <code>IEmailSender</code>. Without SMTP configuration, the host
+uses <code>LoggingEmailSender</code> and writes the messages to its log.</p>
+<h2 id="conventions">Conventions</h2>
+<ul>
+<li>JSON with camelCase names. Game keys and developer keys are GUID strings.</li>
+<li>Authentication: <code>Authorization: Bearer &lt;token&gt;</code> from <code>POST /auth/login</code>. Tokens are HS256 JWTs
+with issuer and audience <code>wildcat</code>, valid for up to eight hours, with claims <code>sub</code> (developer key),
+<code>email</code>, <code>role</code> (<code>developer</code> or <code>admin</code>) and <code>security_stamp</code> (the account's current credential
+stamp). Each authenticated request checks that stamp against the developer account. Changing
+or resetting the password ends all existing admin sessions, including the caller's; sign in
+again with the new password. A token without a current stamp is rejected with 401.</li>
+<li>Errors are RFC 7807 problem details (<code>application/problem+json</code>) with a <code>detail</code> meant for
+people. Validation errors are 400 with an <code>errors</code> array listing every message. 401 means no or
+a bad token, 403 means not allowed, 404 not found, 409 a name or email that is taken, 429 too
+many <code>/auth</code> requests (with <code>Retry-After</code>).</li>
+<li>Names: leaderboard, item and game mode names are 1 to 64 letters, digits, <code>_</code>, <code>-</code> or <code>.</code>.
+Script event and parameter names are C# identifiers of up to 64 characters.</li>
+<li>Passwords: 8 to 256 characters, sent in plain text over TLS and hashed on the server (PBKDF2).</li>
+<li>Responses never include password or code hashes; only <code>/me</code> returns the developer secret.</li>
+</ul>
+<h2 id="endpoints">Endpoints</h2>
+<p>All paths start with <code>/api/v1</code>. &quot;Game&quot; routes check that the game belongs to the caller (403
+otherwise, 404 for an unknown game); admins may open any game.</p>
+<table>
+<thead>
+<tr>
+<th>Method and path</th>
+<th>Auth</th>
+<th>Body</th>
+<th>Response</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>POST <code>/auth/register</code></td>
+<td>anonymous, rate limited</td>
+<td><code>{email, password, firstName?, lastName?}</code></td>
+<td>202; 409 if the email is taken (see Limitations). Emails an activation code.</td>
+</tr>
+<tr>
+<td>POST <code>/auth/activate</code></td>
+<td>anonymous, rate limited</td>
+<td><code>{email, code}</code></td>
+<td>204; 400 for a wrong or expired code (7 days, 5 tries). The code is checked for an account that is already active too, with the same 400 for a wrong code, so the answer does not tell whether an account is active; the code that activated it keeps answering 204 until it expires.</td>
+</tr>
+<tr>
+<td>POST <code>/auth/resend-activation</code></td>
+<td>anonymous, rate limited</td>
+<td><code>{email}</code></td>
+<td>always 202; emails a new code to an inactive account</td>
+</tr>
+<tr>
+<td>POST <code>/auth/login</code></td>
+<td>anonymous, rate limited</td>
+<td><code>{email, password}</code></td>
+<td><code>{token, expiresAt, developer: {key, email, firstName, lastName, isAdmin}}</code>; 401 for a wrong email or password (same message for both); 403 for an account that is not activated or is disabled</td>
+</tr>
+<tr>
+<td>POST <code>/auth/request-password-reset</code></td>
+<td>anonymous, rate limited</td>
+<td><code>{email}</code></td>
+<td>always 202; emails a reset code (1 hour, 5 tries) if the account exists</td>
+</tr>
+<tr>
+<td>POST <code>/auth/reset-password</code></td>
+<td>anonymous, rate limited</td>
+<td><code>{email, code, newPassword}</code></td>
+<td>204; ends all admin sessions; 400 for a wrong or expired code</td>
+</tr>
+<tr>
+<td>POST <code>/auth/change-password</code></td>
+<td>developer</td>
+<td><code>{oldPassword, newPassword}</code></td>
+<td>204; ends all admin sessions and invalidates pending reset codes; 400 (not 401) if the old password is wrong</td>
+</tr>
+<tr>
+<td>GET <code>/me</code></td>
+<td>developer</td>
+<td></td>
+<td><code>{key, email, firstName, lastName, isAdmin, secret}</code></td>
+</tr>
+<tr>
+<td>PUT <code>/me</code></td>
+<td>developer</td>
+<td><code>{firstName, lastName}</code></td>
+<td>the updated <code>/me</code> object</td>
+</tr>
+<tr>
+<td>POST <code>/me/secret</code></td>
+<td>developer</td>
+<td></td>
+<td><code>{secret}</code>, the new developer secret; the old one stops working</td>
+</tr>
+<tr>
+<td>GET <code>/games</code></td>
+<td>developer</td>
+<td></td>
+<td><code>[game]</code> ordered by name</td>
+</tr>
+<tr>
+<td>POST <code>/games</code></td>
+<td>developer</td>
+<td>game fields</td>
+<td>201 <code>{key}</code> with a <code>Location</code> header; 409 for a duplicate name</td>
+</tr>
+<tr>
+<td>GET <code>/games/{gameKey}</code></td>
+<td>game</td>
+<td></td>
+<td><code>game</code></td>
+</tr>
+<tr>
+<td>PUT <code>/games/{gameKey}</code></td>
+<td>game</td>
+<td>game fields</td>
+<td>the updated <code>game</code></td>
+</tr>
+<tr>
+<td>DELETE <code>/games/{gameKey}</code></td>
+<td>game</td>
+<td></td>
+<td>204</td>
+</tr>
+<tr>
+<td>GET <code>/games/{gameKey}/leaderboards</code></td>
+<td>game</td>
+<td></td>
+<td><code>[{name, key, bestScore}]</code></td>
+</tr>
+<tr>
+<td>POST <code>/games/{gameKey}/leaderboards</code></td>
+<td>game</td>
+<td><code>{name, bestScore}</code></td>
+<td>201 <code>{name, key, bestScore}</code>; 409 for a duplicate</td>
+</tr>
+<tr>
+<td>DELETE <code>/games/{gameKey}/leaderboards/{name}</code></td>
+<td>game</td>
+<td></td>
+<td>204; clears the stored scores</td>
+</tr>
+<tr>
+<td>GET <code>/games/{gameKey}/items</code></td>
+<td>game</td>
+<td></td>
+<td><code>[item]</code></td>
+</tr>
+<tr>
+<td>PUT <code>/games/{gameKey}/items/{name}</code></td>
+<td>game</td>
+<td>item fields</td>
+<td><code>item</code> (creates or replaces)</td>
+</tr>
+<tr>
+<td>DELETE <code>/games/{gameKey}/items/{name}</code></td>
+<td>game</td>
+<td></td>
+<td>204; inventories keep their stacks</td>
+</tr>
+<tr>
+<td>GET <code>/games/{gameKey}/events</code></td>
+<td>game</td>
+<td></td>
+<td><code>[{name, parameters: [{name, type}], script}]</code></td>
+</tr>
+<tr>
+<td>PUT <code>/games/{gameKey}/events/{name}</code></td>
+<td>game</td>
+<td><code>{parameters, script}</code></td>
+<td>the saved event; 400 with the compiler's messages in <code>errors</code>. The script is checked against the parameters in the request, so an existing event can change its parameter list.</td>
+</tr>
+<tr>
+<td>DELETE <code>/games/{gameKey}/events/{name}</code></td>
+<td>game</td>
+<td></td>
+<td>204; 404 if missing. Deletes the event's stored script and compiled copy; game clients that still run it get an error, as for an event that never existed.</td>
+</tr>
+<tr>
+<td>GET <code>/games/{gameKey}/game-modes</code></td>
+<td>game</td>
+<td></td>
+<td><code>[mode]</code></td>
+</tr>
+<tr>
+<td>PUT <code>/games/{gameKey}/game-modes/{name}</code></td>
+<td>game</td>
+<td>mode fields</td>
+<td><code>mode</code> (creates or replaces)</td>
+</tr>
+<tr>
+<td>DELETE <code>/games/{gameKey}/game-modes/{name}</code></td>
+<td>game</td>
+<td></td>
+<td>204</td>
+</tr>
+<tr>
+<td>GET <code>/publisher-data</code></td>
+<td>developer</td>
+<td></td>
+<td><code>[{key, value}]</code> ordered by key</td>
+</tr>
+<tr>
+<td>PUT <code>/publisher-data/{key}</code></td>
+<td>developer</td>
+<td><code>{value}</code></td>
+<td><code>{key, value}</code></td>
+</tr>
+<tr>
+<td>DELETE <code>/publisher-data/{key}</code></td>
+<td>developer</td>
+<td></td>
+<td>204</td>
+</tr>
+<tr>
+<td>GET <code>/admin/developers?search=&amp;page=1&amp;pageSize=25</code></td>
+<td>admin</td>
+<td></td>
+<td><code>{items: [{key, email, firstName, lastName, isActivated}], total}</code>; search matches part of the email, pageSize 1 to 100</td>
+</tr>
+</tbody>
+</table>
+<p>Shapes:</p>
+<ul>
+<li>game: <code>{key, name, description, studioName, website, genre, region, platform, ageRating}</code>.
+<code>name</code> is required (up to 100 characters), <code>website</code> an absolute http(s) address, <code>genre</code> 0
+Action, 1 Arcade, 2 Strategy, 3 Puzzle, 4 Casual, 5 Sports; <code>region</code> 0 Domestic, 1 Foreign;
+<code>ageRating</code> 0 All, 1 Children, 2 Teens, 3 Adults. The request is the same without <code>key</code>.</li>
+<li>item: <code>{name, description, effectTime, stackable, maxAllowedToHave, isConsumable, automaticallyConsumed, isRegenerating, regenerationAmount, regenerationPeriod, metaData: {name: value}, price: [{item, count}]}</code>. <code>effectTime</code> and <code>regenerationPeriod</code> are TimeSpan
+strings in the invariant <code>[d.]hh:mm:ss</code> form, such as <code>&quot;1.02:03:04&quot;</code>, from zero to 3650 days;
+left out means zero. Price rows name other items of the same game, each once, with a count of
+at least 1. The request is the same without <code>name</code> (it is in the path).</li>
+<li>event parameter types are numbers in <code>EventParameter.ParamType</code> order: 0 Bool, 1 Byte, 2 Short,
+3 Int, 4 Long, 5 Float, 6 Double, 7 String, 8 ByteArray. The script must declare a method named
+after the event.</li>
+<li>mode: <code>{name, minPlayers, maxPlayers, finishGameWithOneDisconnect, criteria: [{isMinPlayersEnough, acceptableThreshold, startTimeInSeconds}]}</code>. Players 2 to 1000, max not
+below min, 1 to 20 criteria rows, the first at 0 seconds and each later row later than the one
+before. <code>finishGameWithOneDisconnect</code> is optional in the request (an existing mode keeps its
+value, a new one gets true).</li>
+</ul>
+<p>Existing matchmaking queues use the latest mode rules on their next matching pass. Deleting a
+mode makes its queue use the default two-player rules.</p>
+<h2 id="limitations">Limitations</h2>
+<ul>
+<li>Email enumeration through registration: <code>POST /auth/register</code> answers 409 for an email that
+already has an account, so anyone can find out whether an address is registered. This is a
+known trade-off for a clear sign-up form; the <code>/auth</code> rate limit (<code>AuthRequestsPerMinute</code> per
+address) keeps probing slow. The other <code>/auth</code> endpoints give the same answer for a known and
+an unknown email.</li>
+<li>Structured compiler diagnostics: a rejected script's <code>errors</code> holds one line that summarizes
+the first three errors (each with its id, such as <code>WC1007</code> or <code>CS0103</code>, and its line and column
+when it has one), not a separate entry per diagnostic.</li>
+<li>Deleting a game or item removes it from the catalog; stored grain state for the game's resources
+stays behind. Deleting a leaderboard also clears its metadata and score chunks.</li>
+</ul>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/nooparmygames/WildCat/blob/master/docs/admin-api.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Run WildCat on a server | WildCat Documentation </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Run WildCat on a server | WildCat Documentation ">
+      
+      
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/nooparmygames/WildCat/blob/master/docs/server-deployment.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="WildCat">
+            WildCat
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="run-wildcat-on-a-server">Run WildCat on a server</h1>
+
+<p>This guide runs one WildCat host and PostgreSQL on a Linux server using Docker Compose.
+Caddy runs on the same machine and provides HTTPS for the panel and WebSocket gateway.
+Review the known issues in the <a href="legacy-backend-notes.html">backend notes</a> before deploying
+for a live game.</p>
+<h2 id="prepare-the-server">Prepare the server</h2>
+<p>Install Git, Docker with Compose 2.24.4 or later, Node 22.22 or later, and
+<a href="https://caddyserver.com/docs/install">Caddy</a>. Point your domain's DNS records at the server.
+Allow inbound ports 80 and 443 for Caddy, and restrict SSH access as appropriate for your host.
+PostgreSQL and Orleans ports do not need public access.</p>
+<p>Clone the repository, then choose the release tag or commit you intend to deploy:</p>
+<pre><code class="lang-bash">git clone https://github.com/nooparmygames/WildCat.git
+cd WildCat
+git checkout &lt;release-tag-or-commit&gt;
+cp .env.example .env
+chmod 600 .env
+openssl rand -hex 32
+openssl rand -base64 32
+</code></pre>
+<p>Set <code>POSTGRES_PASSWORD</code> in <code>.env</code> to the first generated value and
+<code>WILDCAT_ADMIN_JWT_SIGNING_KEY</code> to the second. Keep the environment set to Production.
+Add your SMTP configuration and public address:</p>
+<pre><code class="lang-dotenv">ASPNETCORE_ENVIRONMENT=Production
+WildCat__Admin__PanelBaseUrl=https://games.example.com
+WildCat__Email__SmtpHost=smtp.example.com
+WildCat__Email__SmtpPort=587
+WildCat__Email__UseSsl=true
+WildCat__Email__UserName=YOUR_SMTP_USER
+WildCat__Email__Password=YOUR_SMTP_PASSWORD
+WildCat__Email__FromAddress=noreply@example.com
+</code></pre>
+<p>Replace the example domain and SMTP values. Account activation and password recovery use this
+sender. Without SMTP, messages and their codes are written to the server log.</p>
+<h2 id="build-the-panel-and-start-the-backend">Build the panel and start the backend</h2>
+<p>Run from the repository root:</p>
+<pre><code class="lang-bash">npm --prefix panel ci
+npm --prefix panel run build
+docker compose -f compose.yaml -f compose.server.yaml config -q
+docker compose -f compose.yaml -f compose.server.yaml up -d --build
+docker compose -f compose.yaml -f compose.server.yaml ps
+</code></pre>
+<p>The server override mounts <code>panel/dist</code> read-only into the host and binds port 5000 to loopback.
+Build the panel before starting the container. The base Docker image contains the backend only.
+Always include both Compose files when managing this deployment; the base file alone publishes
+port 5000 on all interfaces. The override uses Docker's
+<a href="https://docs.docker.com/reference/compose-file/merge/#replace-value"><code>!override</code> merge rule</a>
+to replace that port mapping.</p>
+<p>PostgreSQL initializes its schema on the first start and stores data in the <code>postgres-data</code>
+volume. To inspect startup errors:</p>
+<pre><code class="lang-bash">docker compose -f compose.yaml -f compose.server.yaml logs --tail 100 wildcat
+</code></pre>
+<h2 id="enable-https">Enable HTTPS</h2>
+<p>For a standard Caddy service installation, add this site to <code>/etc/caddy/Caddyfile</code>:</p>
+<pre><code class="lang-caddyfile">games.example.com {
+    reverse_proxy 127.0.0.1:5000
+}
+</code></pre>
+<p>Use your domain, then validate and reload the configuration:</p>
+<pre><code class="lang-bash">sudo caddy validate --config /etc/caddy/Caddyfile
+sudo systemctl reload caddy
+</code></pre>
+<p>Caddy obtains and renews the certificate when DNS points to the server and ports 80 and 443
+are reachable. See <a href="https://caddyserver.com/docs/quick-starts/reverse-proxy">Caddy's reverse proxy guide</a>.</p>
+<p>The backend must trust the proxy address to use forwarded client IPs for rate limiting.
+With a host-installed proxy connecting through Docker's published port, this is normally the
+Docker bridge gateway. Inspect the network:</p>
+<pre><code class="lang-bash">docker network inspect wildcat_default --format '{{(index .IPAM.Config 0).Gateway}}'
+</code></pre>
+<p>Add that address to <code>.env</code> as <code>ForwardedHeaders__KnownProxies__0</code>, then run the Compose <code>up -d</code>
+command again. If you change the Docker network or proxy topology, update the trusted address
+to match the proxy hop seen by the backend. Trust only the proxy, not all incoming addresses.</p>
+<h2 id="create-your-developer-account-and-game">Create your developer account and game</h2>
+<p>Open <code>https://games.example.com/panel/</code>, register a developer account and activate it using the
+email code. Sign in and create a game. Production starts without the sample developer or game.</p>
+<p>To give a registered developer access to the developer administration page, add its email as
+<code>WildCat__Admin__AdminEmails__0</code> in <code>.env</code>, recreate the host with the Compose <code>up -d</code> command,
+and sign in again. An ordinary developer account can manage its own games without this role.</p>
+<p>In the Unity settings, enter <code>wss://games.example.com/ws/v2</code> and the developer and game keys
+shown in the panel. Keep the developer secret on the server. The
+<a href="../unity-sdk/Packages/com.noopsoftworks.wildcat/Samples~/Basic/README.html">Basic sample</a>
+explains the client flow and score event setup.</p>
+<p>The service addresses are:</p>
+<ul>
+<li>Panel: <code>https://games.example.com/panel/</code></li>
+<li>API reference: <code>https://games.example.com/openapi/v1.json</code></li>
+<li>Game connection for the current Unity and Unreal SDKs: <code>wss://games.example.com/ws/v2</code></li>
+<li>Game connection for existing legacy SDKs: <code>wss://games.example.com/ws</code></li>
+</ul>
+<h2 id="backups-and-updates">Backups and updates</h2>
+<p>Create a PostgreSQL backup from the repository root. These commands use a Bash shell:</p>
+<pre><code class="lang-bash">umask 077
+docker compose -f compose.yaml -f compose.server.yaml exec -T postgres \
+  pg_dump -U wildcat -d wildcat -Fc &gt; wildcat.dump
+</code></pre>
+<p>Keep backups outside the checkout and copy them off the server. Store <code>.env</code> separately with
+restricted access. Restore backups into a separate PostgreSQL database to confirm recovery
+before relying on them. Do not use <code>docker compose down -v</code> on a deployment you want to keep;
+it deletes the database volume.</p>
+<p>Before updating, back up the database and read the release's protocol and schema changes.
+Check out the chosen version, rebuild the panel, and run the two-file Compose <code>up -d --build</code>
+command. Clients disconnect while the single host restarts. Keep <code>WildCat:Orleans:ServiceId</code>
+stable so the host continues to address the same stored state.</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/nooparmygames/WildCat/blob/master/docs/server-deployment.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

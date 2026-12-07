@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>WildCat Forge | WildCat Documentation </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="WildCat Forge | WildCat Documentation ">
+      
+      
+      <link rel="icon" href="../../../../favicon.ico">
+      <link rel="stylesheet" href="../../../../public/docfx.min.css">
+      <link rel="stylesheet" href="../../../../public/main.css">
+      <meta name="docfx:navrel" content="../../../../toc.html">
+      <meta name="docfx:tocrel" content="../../../../docs/toc.html">
+      
+      <meta name="docfx:rel" content="../../../../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/nooparmygames/WildCat/blob/master/samples/Crafting/Unreal/ForgeDemo/README.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../../../../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../../../../index.html">
+            <img id="logo" class="svg" src="../../../../logo.svg" alt="WildCat">
+            WildCat
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+      <div class="toc-offcanvas">
+        <div class="offcanvas-md offcanvas-start" tabindex="-1" id="tocOffcanvas" aria-labelledby="tocOffcanvasLabel">
+          <div class="offcanvas-header">
+            <h5 class="offcanvas-title" id="tocOffcanvasLabel">Table of Contents</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#tocOffcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body">
+            <nav class="toc" id="toc"></nav>
+          </div>
+        </div>
+      </div>
+
+      <div class="content">
+        <div class="actionbar">
+          <button class="btn btn-lg border-0 d-md-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#tocOffcanvas" aria-controls="tocOffcanvas" aria-expanded="false" aria-label="Show table of contents">
+            <i class="bi bi-list"></i>
+          </button>
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="wildcat-forge">WildCat Forge</h1>
+
+<p>Fill a blacksmith's order for five iron ingots. You start with ten ore. Press Space or click
+when the moving marker crosses the amber band. A miss costs nothing. A hit asks the Crafting
+host to trade two ore for one ingot. Each ingot moves the band and speeds up the marker.</p>
+<p><img src="forge.png" alt="A new Forge order with ten ore, an empty ingot counter and a marker approaching the amber band."></p>
+<h2 id="play-on-windows">Play on Windows</h2>
+<p>Start the .NET 10 Crafting host from the repository root and leave it running while you play.
+The game connects to <code>ws://127.0.0.1:5020/ws/v2</code> by default.</p>
+<pre><code class="lang-powershell">dotnet run --project samples/Crafting/Host --launch-profile Crafting
+</code></pre>
+<p>For a packaged Windows build, keep the extracted directory together and run <code>ForgeDemo.exe</code>.
+To play from source, install Unreal Engine 5.9 and its Visual Studio C++ toolchain. In a
+second PowerShell terminal at the repository root, run the following commands. Set <code>$engine</code>
+to the directory that contains your Unreal installation's <code>Engine</code> folder.</p>
+<pre><code class="lang-powershell">./samples/Crafting/Unreal/ForgeDemo/Prepare.ps1
+$engine = 'C:/Program Files/Epic Games/UE_5.9'
+$project = (Resolve-Path 'samples/Crafting/Unreal/ForgeDemo/ForgeDemo.uproject').Path
+&amp; &quot;$engine/Engine/Build/BatchFiles/Build.bat&quot; ForgeDemoEditor Win64 Development &quot;-Project=$project&quot; -WaitMutex
+&amp; &quot;$engine/Engine/Binaries/Win64/UnrealEditor.exe&quot; $project -game -windowed -ResX=1000 -ResY=650
+</code></pre>
+<p>You can also open <a href="https://github.com/nooparmygames/WildCat/blob/master/samples/Crafting/Unreal/ForgeDemo/ForgeDemo.uproject">ForgeDemo.uproject</a> and press Play. The prepare script
+copies the repository's <a href="https://github.com/nooparmygames/WildCat/tree/master/unreal-sdk">Unreal plugin</a> into the project's ignored
+<code>Plugins/WildCat</code> folder. If you switch SDK revisions, close the editor, remove that local
+plugin copy, and run the script again. The game module includes the sample's checked-in
+<a href="https://github.com/nooparmygames/WildCat/tree/master/samples/Crafting/Generated/Unreal">generated C++ headers</a> directly.</p>
+<h2 id="how-a-round-works">How a round works</h2>
+<p>The timing check happens in the Unreal client. The server owns the player's inventory,
+decides whether the player has enough ore, and records each craft. The game reads the
+player's inventory view after every accepted command. If the connection drops, start the
+host if necessary and press Space or click to reconnect. The demo reuses the current device
+login and the ID of any strike whose result is still unknown.</p>
+<p>After five ingots, press Space or click to start another order. Each new round creates a
+fresh sample device account. Closing the game also ends the round. The default host keeps
+accounts and inventory in memory for the lifetime of the host process.</p>
+<p>To use a different host, pass <code>-WildCatEndpoint=wss://your-host.example/ws/v2</code> when
+launching the game. That host must load the Crafting module and seed the same developer and
+Forge game keys as the <a href="../../README.html">sample host</a>.</p>
+<h2 id="package-the-game">Package the game</h2>
+<p>After running the prepare script, use the same <code>$engine</code> and <code>$project</code> variables from above.</p>
+<pre><code class="lang-powershell">&amp; &quot;$engine/Engine/Build/BatchFiles/RunUAT.bat&quot; BuildCookRun &quot;-project=$project&quot; -noP4 -platform=Win64 -clientconfig=Development -build -cook -map=/Engine/Maps/Entry -stage -pak -archive &quot;-archivedirectory=$PWD/.tmp/forge-win64&quot;
+</code></pre>
+<p>Launch <code>.tmp/forge-win64/Windows/ForgeDemo.exe</code> with the host running.</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/nooparmygames/WildCat/blob/master/samples/Crafting/Unreal/ForgeDemo/README.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
