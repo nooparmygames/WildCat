@@ -327,7 +327,7 @@ dotnet docfx build --warningsAsErrors --serve
 
 Open the URL printed by DocFX. The Documentation workflow checks the site on pull requests
 to `master`. Pushes to `master` also update the generated `gh-pages` branch and deploy the
-site through GitHub Pages.
+site through GitHub Pages. See the [first published build on gh-pages](https://github.com/nooparmygames/WildCat/commit/17fa1e7b345e65bbab865dd77d456dc6dfa203be).
 
 | Guide | Covers |
 |---|---|
